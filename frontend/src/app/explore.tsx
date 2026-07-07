@@ -1,199 +1,256 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState, useEffect, useRef } from 'react';
+import { FlatList, ScrollView, StyleSheet, View, Pressable } from 'react-native';
+import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
+import { CustomText } from '@/components/ui/CustomText';
+import { Input } from '@/components/ui/Input';
+import { colors, spacing, borderRadius } from '@/theme';
+import { API_BASE_URL } from '@/api/config';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+interface Gig {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  categoria: { id: string; nombre: string };
+  paquetes: { precio: number; diasEntrega: number }[];
+}
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+interface CategoriaChip {
+  id: string;
+  nombre: string;
+}
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+const CATEGORIAS: CategoriaChip[] = [
+  { id: 'cat-1', nombre: 'Diseño Gráfico' },
+  { id: 'cat-2', nombre: 'Programación' },
+  { id: 'cat-3', nombre: 'Marketing Digital' },
+  { id: 'cat-4', nombre: 'Redacción' },
+  { id: 'cat-5', nombre: 'Video & Animación' },
+];
+
+export default function ExploreScreen() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    null,
+  );
+  const [gigs, setGigs] = useState<Gig[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstRender = useRef(true);
+
+  async function doFetch(query: string, categoria: string | null) {
+    setIsLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('query', query.trim());
+      if (categoria) params.set('categoria', categoria);
+
+      const queryString = params.toString();
+      const url = `${API_BASE_URL}/api/gigs${queryString ? '?' + queryString : ''}`;
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Error al obtener Gigs');
+      const data: Gig[] = await response.json();
+      setGigs(data);
+    } catch {
+      setGigs([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      doFetch('', null);
+      return;
+    }
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      doFetch(searchQuery, selectedCategory);
+    }, 400);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery, selectedCategory]);
+
+  function toggleCategoria(id: string) {
+    setSelectedCategory((prev) => (prev === id ? null : id));
+  }
+
+  function precioMinimo(paquetes: { precio: number }[]): number {
+    return Math.min(...paquetes.map((p) => p.precio));
+  }
+
+  function renderGig({ item }: { item: Gig }) {
+    return (
+      <View style={styles.gigCard}>
+        <CustomText variant="h3" numberOfLines={1}>
+          {item.nombre}
+        </CustomText>
+
+        <CustomText
+          variant="body"
+          color="textSecondary"
+          numberOfLines={2}
+          style={styles.gigDesc}
+        >
+          {item.descripcion}
+        </CustomText>
+
+        <View style={styles.gigFooter}>
+          <View style={styles.categoriaBadge}>
+            <CustomText variant="caption" color="primary">
+              {item.categoria.nombre}
+            </CustomText>
+          </View>
+
+          <CustomText variant="bodyBold" color="primary">
+            Desde ${precioMinimo(item.paquetes)}
+          </CustomText>
+        </View>
+      </View>
+    );
+  }
+
+  function renderListHeader() {
+    return (
+      <View style={styles.headerContainer}>
+        <CustomText variant="h2" style={styles.title}>
+          Explorar Gigs
+        </CustomText>
+
+        <Input
+          placeholder="Buscar por nombre o descripción..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoriasContainer}
+        >
+          {CATEGORIAS.map((cat) => {
+            const seleccionada = selectedCategory === cat.id;
+            return (
+              <Pressable
+                key={cat.id}
+                onPress={() => toggleCategoria(cat.id)}
+                style={[
+                  styles.chip,
+                  seleccionada ? styles.chipSelected : styles.chipInactive,
+                ]}
+              >
+                <CustomText
+                  variant="caption"
+                  color={seleccionada ? 'white' : 'textSecondary'}
+                >
+                  {cat.nombre}
+                </CustomText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  function renderEmpty() {
+    if (isLoading) return null;
+    return (
+      <View style={styles.emptyState}>
+        <CustomText
+          variant="h3"
+          color="textSecondary"
+          style={styles.emptyTitle}
+        >
+          No hay Gigs disponibles
+        </CustomText>
+        <CustomText variant="body" color="textSecondary">
+          {searchQuery || selectedCategory
+            ? 'Intenta con otros términos de búsqueda o categoría.'
+            : 'Aún no se han publicado Gigs.'}
+        </CustomText>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}
-    >
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
-
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{
-                    ios: 'arrow.up.right.square',
-                    android: 'link',
-                    web: 'link',
-                  }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens:{' '}
-              <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in{' '}
-              <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView
-              type="backgroundElement"
-              style={styles.collapsibleContent}
-            >
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open
-                the web version, press{' '}
-                <ThemedText type="smallBold">w</ThemedText> in the terminal
-                running this project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the{' '}
-              <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files
-              for different screen densities.
-            </ThemedText>
-            <Image
-              source={require('@/assets/images/react-logo.png')}
-              style={styles.imageReact}
-            />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets
-              you inspect what the user&apos;s current color scheme is, and so
-              you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">
-                src/components/ui/collapsible.tsx
-              </ThemedText>{' '}
-              component uses the powerful{' '}
-              <ThemedText type="code">react-native-reanimated</ThemedText>{' '}
-              library to animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+    <ScreenWrapper>
+      <FlatList
+        data={gigs}
+        keyExtractor={(item) => item.id}
+        renderItem={renderGig}
+        ListHeaderComponent={renderListHeader}
+        ListEmptyComponent={renderEmpty}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        onRefresh={() => doFetch(searchQuery, selectedCategory)}
+        refreshing={isLoading}
+      />
+    </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
+  listContent: {
+    paddingBottom: spacing.xxl,
   },
-  contentContainer: {
+  headerContainer: {
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  title: {
+    marginTop: spacing.sm,
+  },
+  categoriasContainer: {
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+  },
+  chipSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipInactive: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+  },
+  gigCard: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.xs,
+  },
+  gigDesc: {
+    marginBottom: spacing.xs,
+  },
+  gigFooter: {
     flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
   },
-  centerText: {
+  categoriaBadge: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: spacing.xxl,
+    gap: spacing.sm,
+  },
+  emptyTitle: {
     textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
   },
 });
