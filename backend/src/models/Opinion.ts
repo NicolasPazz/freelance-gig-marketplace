@@ -7,6 +7,6 @@ export class Opinion {
     public readonly cliente: Usuario,
     public readonly gig: Gig,
     public detalle: string,
-    public puntuacion: number,
+    public puntuacion: number
   ) {}
 }

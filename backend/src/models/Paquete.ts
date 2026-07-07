@@ -4,6 +4,6 @@ export class Paquete {
     public nombre: string,
     public descripcion: string,
     public precio: number,
-    public diasEntrega: number,
+    public diasEntrega: number
   ) {}
 }

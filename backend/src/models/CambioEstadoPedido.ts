@@ -7,6 +7,6 @@ export class CambioEstadoPedido {
     public readonly id: string,
     public readonly pedido: Pedido,
     public readonly estado: EstadoPedido,
-    public readonly quien: Usuario,
+    public readonly quien: Usuario
   ) {}
 }

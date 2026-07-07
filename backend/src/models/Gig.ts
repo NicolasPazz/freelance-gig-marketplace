@@ -11,12 +11,10 @@ export class Gig {
     public descripcion: string,
     public readonly categoria: Categoria,
     public paquetes: Paquete[],
-    public readonly vendedor: Usuario,
+    public readonly vendedor: Usuario
   ) {}
 
   tuPrecioEstaEntre(min: number, max: number): boolean {
-    return this.paquetes.some(
-      (p) => p.precio >= min && p.precio <= max
-    );
+    return this.paquetes.some((p) => p.precio >= min && p.precio <= max);
   }
 }

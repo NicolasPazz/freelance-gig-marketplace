@@ -14,7 +14,7 @@ export class Pedido {
     public readonly cliente: Usuario,
     public readonly gig: Gig,
     public readonly paquete: Paquete,
-    public total: number,
+    public total: number
   ) {}
 
   get estado(): EstadoPedido {
@@ -26,9 +26,7 @@ export class Pedido {
       this._estado === EstadoPedido.CANCELADO ||
       this._estado === EstadoPedido.ENTREGADO
     ) {
-      throw new Error(
-        'No se puede cambiar el estado de un pedido finalizado'
-      );
+      throw new Error('No se puede cambiar el estado de un pedido finalizado');
     }
     this._estado = nuevoEstado;
   }

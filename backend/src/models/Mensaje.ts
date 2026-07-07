@@ -6,6 +6,6 @@ export class Mensaje {
   constructor(
     public readonly id: string,
     public readonly usuario: Usuario,
-    public mensaje: string,
+    public mensaje: string
   ) {}
 }
