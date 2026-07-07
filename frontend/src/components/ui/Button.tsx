@@ -5,7 +5,7 @@ import {
   type ViewStyle,
   type PressableProps,
 } from 'react-native';
-import { colors, spacing, borderRadius, typography } from '@/theme';
+import { colors, spacing, borderRadius } from '@/theme';
 import { CustomText } from './CustomText';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline';

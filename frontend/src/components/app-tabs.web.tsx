@@ -27,6 +27,9 @@ export default function AppTabs() {
           <TabTrigger name="explore" href="/explore" asChild>
             <TabButton>Explore</TabButton>
           </TabTrigger>
+          <TabTrigger name="crear-gig" href="/crear-gig" asChild>
+            <TabButton>Nuevo Gig</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>

@@ -1,5 +1,5 @@
-import { Text, StyleSheet, type TextProps } from 'react-native';
-import { colors, typography, spacing } from '@/theme';
+import { Text, type TextProps } from 'react-native';
+import { colors, typography } from '@/theme';
 import type { ColorKey, TypographyKey } from '@/theme';
 
 type CustomTextProps = TextProps & {
