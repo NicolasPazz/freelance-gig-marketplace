@@ -5,7 +5,7 @@ export function crearGigRouter(gigController: GigController): Router {
   const router = Router();
 
   router.post('/', gigController.crearGig);
-  router.get('/', gigController.listarGigs);
+  router.get('/', gigController.buscarGigs);
   router.get('/:id', gigController.obtenerGig);
 
   return router;

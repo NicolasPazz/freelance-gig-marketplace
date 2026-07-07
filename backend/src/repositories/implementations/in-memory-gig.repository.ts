@@ -16,4 +16,25 @@ export class InMemoryGigRepository implements GigRepository {
   async obtenerTodos(): Promise<Gig[]> {
     return [...this.gigs];
   }
+
+  async buscar(query?: string, idCategoria?: string): Promise<Gig[]> {
+    let resultados = [...this.gigs];
+
+    if (idCategoria) {
+      resultados = resultados.filter(
+        (g) => g.categoria.id === idCategoria
+      );
+    }
+
+    if (query) {
+      const lower = query.toLowerCase();
+      resultados = resultados.filter(
+        (g) =>
+          g.nombre.toLowerCase().includes(lower) ||
+          g.descripcion.toLowerCase().includes(lower)
+      );
+    }
+
+    return resultados;
+  }
 }

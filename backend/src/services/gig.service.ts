@@ -82,4 +82,8 @@ export class GigService {
   async listarGigs(): Promise<Gig[]> {
     return this.gigRepo.obtenerTodos();
   }
+
+  async buscarGigs(query?: string, idCategoria?: string): Promise<Gig[]> {
+    return this.gigRepo.buscar(query, idCategoria);
+  }
 }

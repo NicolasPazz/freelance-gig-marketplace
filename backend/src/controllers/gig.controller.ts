@@ -82,4 +82,23 @@ export class GigController {
       next(error);
     }
   };
+
+  buscarGigs = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const query = typeof req.query.query === 'string' ? req.query.query : undefined;
+      const idCategoria =
+        typeof req.query.categoria === 'string'
+          ? req.query.categoria
+          : undefined;
+
+      const gigs = await this.gigService.buscarGigs(query, idCategoria);
+      res.json(gigs);
+    } catch (error) {
+      next(error);
+    }
+  };
 }
