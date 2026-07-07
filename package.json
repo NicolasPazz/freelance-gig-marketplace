@@ -1,0 +1,11 @@
+{
+  "name": "ai-do-it",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "fix:all": "npm run lint -ws && npm run format -ws",
+    "start:backend": "npm run dev -w backend",
+    "start:frontend": "npm start -w frontend"
+  }
+}
