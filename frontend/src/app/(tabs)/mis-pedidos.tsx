@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
+import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
@@ -86,6 +87,7 @@ export default function MisPedidosScreen() {
   const { usuario } = useAuth();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [cancelandoId, setCancelandoId] = useState<string | null>(null);
 
   async function fetchPedidos() {
     setIsLoading(true);
@@ -109,8 +111,55 @@ export default function MisPedidosScreen() {
     }, [usuario.id])
   );
 
+  function handleCancelar(pedidoId: string) {
+    Alert.alert(
+      'Cancelar pedido',
+      '¿Estás seguro de que deseas cancelar este pedido?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Sí, cancelar',
+          style: 'destructive',
+          onPress: () => ejecutarCancelacion(pedidoId),
+        },
+      ]
+    );
+  }
+
+  async function ejecutarCancelacion(pedidoId: string) {
+    setCancelandoId(pedidoId);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/pedidos/${pedidoId}/estado`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nuevoEstado: 'CANCELADO',
+            usuarioId: usuario.id,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Error ${response.status}`);
+      }
+
+      await fetchPedidos();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Error desconocido';
+      Alert.alert('Error', message);
+    } finally {
+      setCancelandoId(null);
+    }
+  }
+
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
+    const puedeCancelar =
+      item._estado !== 'ENTREGADO' && item._estado !== 'CANCELADO';
 
     return (
       <View style={styles.card}>
@@ -162,6 +211,16 @@ export default function MisPedidosScreen() {
           >
             {infoEntrega.texto}
           </CustomText>
+        ) : null}
+
+        {puedeCancelar ? (
+          <Button
+            title="Cancelar Pedido"
+            variant="outline"
+            isLoading={cancelandoId === item.id}
+            onPress={() => handleCancelar(item.id)}
+            style={styles.cancelButton}
+          />
         ) : null}
       </View>
     );
@@ -227,6 +286,10 @@ const styles = StyleSheet.create({
   },
   entregaText: {
     marginTop: spacing.xs,
+  },
+  cancelButton: {
+    marginTop: spacing.sm,
+    borderColor: colors.error,
   },
   emptyState: {
     alignItems: 'center',

@@ -102,6 +102,28 @@ export class PedidoService {
       throw new AppError('El usuario especificado no existe', 404);
     }
 
+    if (
+      usuario.id !== pedido.cliente.id &&
+      usuario.id !== pedido.gig.vendedor.id
+    ) {
+      throw new AppError(
+        'No tienes permisos para modificar este pedido.',
+        403
+      );
+    }
+
+    if (nuevoEstado === EstadoPedido.CANCELADO) {
+      if (pedido.estado === EstadoPedido.ENTREGADO) {
+        throw new AppError(
+          'No se puede cancelar un pedido que ya ha sido entregado.',
+          400
+        );
+      }
+      if (pedido.estado === EstadoPedido.CANCELADO) {
+        throw new AppError('El pedido ya está cancelado.', 400);
+      }
+    }
+
     pedido.actualizarEstado(nuevoEstado, usuario);
     return this.pedidoRepo.actualizar(pedido);
   }
