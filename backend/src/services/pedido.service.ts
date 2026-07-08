@@ -60,4 +60,23 @@ export class PedidoService {
     }
     return this.pedidoRepo.obtenerPorCliente(clienteId);
   }
+
+  async cambiarEstadoPedido(
+    pedidoId: string,
+    nuevoEstado: EstadoPedido,
+    usuarioId: string
+  ): Promise<Pedido> {
+    const pedido = await this.pedidoRepo.obtenerPorId(pedidoId);
+    if (!pedido) {
+      throw new AppError('El pedido no existe', 404);
+    }
+
+    const usuario = await this.usuarioRepo.obtenerPorId(usuarioId);
+    if (!usuario) {
+      throw new AppError('El usuario especificado no existe', 404);
+    }
+
+    pedido.actualizarEstado(nuevoEstado, usuario);
+    return this.pedidoRepo.actualizar(pedido);
+  }
 }
