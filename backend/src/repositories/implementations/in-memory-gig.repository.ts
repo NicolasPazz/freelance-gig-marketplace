@@ -68,4 +68,13 @@ export class InMemoryGigRepository implements GigRepository {
 
     return resultados;
   }
+
+  async actualizar(gig: Gig): Promise<Gig> {
+    const index = this.gigs.findIndex((g) => g.id === gig.id);
+    if (index === -1) {
+      throw new Error('Gig no encontrado');
+    }
+    this.gigs[index] = gig;
+    return gig;
+  }
 }

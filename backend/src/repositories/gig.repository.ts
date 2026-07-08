@@ -13,4 +13,5 @@ export interface GigRepository {
     ordenarPor?: OrdenarPor,
     idVendedor?: string
   ): Promise<Gig[]>;
+  actualizar(gig: Gig): Promise<Gig>;
 }

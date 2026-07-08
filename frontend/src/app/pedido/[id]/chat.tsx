@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -26,6 +27,14 @@ interface Mensaje {
   enviado: string;
 }
 
+interface Opinion {
+  id: string;
+  cliente: { id: string; nombre: string; apellido: string };
+  detalle: string;
+  puntuacion: number;
+  fecha: string;
+}
+
 interface Pedido {
   id: string;
   _estado: string;
@@ -33,6 +42,7 @@ interface Pedido {
   requerimientos: string;
   fechaCreacion: string;
   mensajes: Mensaje[];
+  opinion?: Opinion;
   historialEstados: {
     id: string;
     estado: string;
@@ -70,12 +80,17 @@ export default function ChatScreen() {
   const [pedido, setPedido] = useState<Pedido | null | undefined>(undefined);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [cancelando, setCancelando] = useState(false);
+  const [accionando, setAccionando] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     message: string;
     variant: 'success' | 'error';
   } | null>(null);
   const flatListRef = useRef<FlatList>(null);
+
+  const [modalEvaluar, setModalEvaluar] = useState(false);
+  const [puntuacion, setPuntuacion] = useState(0);
+  const [detalle, setDetalle] = useState('');
+  const [enviandoEval, setEnviandoEval] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -104,6 +119,7 @@ export default function ChatScreen() {
   }, [id, usuario.id]);
 
   const esCliente = pedido?.cliente.id === usuario.id;
+  const esFreelancer = pedido?.gig.vendedor.id === usuario.id;
   const contraparte = esCliente
     ? `${pedido?.gig.vendedor.nombre} ${pedido?.gig.vendedor.apellido}`
     : `${pedido?.cliente.nombre} ${pedido?.cliente.apellido}`;
@@ -135,24 +151,9 @@ export default function ChatScreen() {
     }
   }
 
-  function handleCancelar() {
-    Alert.alert(
-      'Cancelar pedido',
-      '¿Estás seguro de que deseas cancelar este pedido?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Sí, cancelar',
-          style: 'destructive',
-          onPress: ejecutarCancelacion,
-        },
-      ]
-    );
-  }
-
-  async function ejecutarCancelacion() {
+  async function cambiarEstado(nuevoEstado: string) {
     if (!pedido) return;
-    setCancelando(true);
+    setAccionando(nuevoEstado);
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/pedidos/${pedido.id}/estado`,
@@ -160,7 +161,7 @@ export default function ChatScreen() {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            nuevoEstado: 'CANCELADO',
+            nuevoEstado,
             usuarioId: usuario.id,
           }),
         }
@@ -171,20 +172,149 @@ export default function ChatScreen() {
       }
       const actualizado: Pedido = await response.json();
       setPedido(actualizado);
-      setToast({ message: 'Pedido cancelado', variant: 'success' });
+      setToast({
+        message: `Pedido ${MAP_ESTADO[nuevoEstado] || nuevoEstado}`,
+        variant: 'success',
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';
       setToast({ message, variant: 'error' });
     } finally {
-      setCancelando(false);
+      setAccionando(null);
     }
   }
 
-  const puedeCancelar =
-    esCliente &&
-    pedido &&
-    pedido._estado !== 'ENTREGADO' &&
-    pedido._estado !== 'CANCELADO';
+  function handleCancelar() {
+    Alert.alert(
+      'Cancelar pedido',
+      '¿Estás seguro de que deseas cancelar este pedido?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Sí, cancelar',
+          style: 'destructive',
+          onPress: () => cambiarEstado('CANCELADO'),
+        },
+      ]
+    );
+  }
+
+  function handleAbrirEvaluar() {
+    setPuntuacion(0);
+    setDetalle('');
+    setModalEvaluar(true);
+  }
+
+  async function handleEnviarEvaluacion() {
+    if (!pedido || puntuacion < 1 || puntuacion > 5 || !detalle.trim()) return;
+    setEnviandoEval(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/pedidos/${pedido.id}/evaluar`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            usuarioId: usuario.id,
+            puntuacion,
+            detalle: detalle.trim(),
+          }),
+        }
+      );
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Error ${response.status}`);
+      }
+      const actualizado: Pedido = await response.json();
+      setPedido(actualizado);
+      setModalEvaluar(false);
+      setToast({ message: 'Reseña enviada', variant: 'success' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error desconocido';
+      setToast({ message, variant: 'error' });
+    } finally {
+      setEnviandoEval(false);
+    }
+  }
+
+  function renderAcciones() {
+    if (!pedido) return null;
+    const est = pedido._estado;
+
+    if (esFreelancer) {
+      if (est === 'PENDIENTE') {
+        return (
+          <View style={styles.accionesRow}>
+            <Button
+              title="Confirmar Pedido"
+              onPress={() => cambiarEstado('CONFIRMADO')}
+              isLoading={accionando === 'CONFIRMADO'}
+              style={styles.accionBoton}
+            />
+            <Button
+              title="Cancelar"
+              variant="outline"
+              onPress={handleCancelar}
+              isLoading={accionando === 'CANCELADO'}
+              style={[styles.accionBoton, styles.botonCancelar]}
+            />
+          </View>
+        );
+      }
+      if (est === 'CONFIRMADO' || est === 'EN_REVISION') {
+        return (
+          <View style={styles.accionesRow}>
+            <Button
+              title="Entregar Trabajo"
+              onPress={() => cambiarEstado('ENTREGADO')}
+              isLoading={accionando === 'ENTREGADO'}
+              style={styles.accionBoton}
+            />
+          </View>
+        );
+      }
+      return null;
+    }
+
+    if (esCliente) {
+      if (est === 'PENDIENTE' || est === 'CONFIRMADO') {
+        return (
+          <View style={styles.accionesRow}>
+            <Button
+              title="Cancelar"
+              variant="outline"
+              onPress={handleCancelar}
+              isLoading={accionando === 'CANCELADO'}
+              style={[styles.accionBoton, styles.botonCancelar]}
+            />
+          </View>
+        );
+      }
+      if (est === 'ENTREGADO') {
+        return (
+          <View style={styles.accionesRow}>
+            <Button
+              title="Solicitar Revisión"
+              variant="outline"
+              onPress={() => cambiarEstado('EN_REVISION')}
+              isLoading={accionando === 'EN_REVISION'}
+              style={styles.accionBoton}
+            />
+            {!pedido.opinion && (
+              <Button
+                title="Evaluar Trabajo"
+                onPress={handleAbrirEvaluar}
+                style={styles.accionBoton}
+              />
+            )}
+          </View>
+        );
+      }
+      return null;
+    }
+
+    return null;
+  }
 
   function renderMensaje({ item }: { item: Mensaje }) {
     const esMio = item.usuario.id === usuario.id;
@@ -255,6 +385,12 @@ export default function ChatScreen() {
               {MAP_ESTADO[pedido._estado] || pedido._estado}
             </CustomText>
           </View>
+
+          {pedido.opinion && (
+            <CustomText variant="caption" color="success">
+              ⭐ {pedido.opinion.puntuacion} · Evaluado
+            </CustomText>
+          )}
         </View>
 
         {pedido.requerimientos ? (
@@ -272,15 +408,7 @@ export default function ChatScreen() {
           </View>
         ) : null}
 
-        {puedeCancelar && (
-          <Button
-            title="Cancelar Pedido"
-            variant="outline"
-            isLoading={cancelando}
-            onPress={handleCancelar}
-            style={styles.cancelButton}
-          />
-        )}
+        {renderAcciones()}
 
         {pedido.mensajes.length > 0 ? (
           <CustomText
@@ -369,6 +497,78 @@ export default function ChatScreen() {
         </View>
       </KeyboardAvoidingView>
 
+      <Modal
+        visible={modalEvaluar}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalEvaluar(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <CustomText variant="h2" style={styles.modalTitle}>
+              Evaluar Trabajo
+            </CustomText>
+
+            <CustomText
+              variant="body"
+              color="textSecondary"
+              style={styles.modalLabel}
+            >
+              Puntuación
+            </CustomText>
+            <View style={styles.estrellasRow}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => setPuntuacion(n)}
+                  style={styles.estrellaBoton}
+                >
+                  <CustomText
+                    variant="h1"
+                    color={n <= puntuacion ? 'warning' : 'textTertiary'}
+                  >
+                    ★
+                  </CustomText>
+                </Pressable>
+              ))}
+            </View>
+
+            <CustomText
+              variant="body"
+              color="textSecondary"
+              style={styles.modalLabel}
+            >
+              Comentario
+            </CustomText>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Contá tu experiencia..."
+              placeholderTextColor={colors.textTertiary}
+              value={detalle}
+              onChangeText={setDetalle}
+              multiline
+              numberOfLines={4}
+            />
+
+            <View style={styles.modalBotones}>
+              <Button
+                title="Cancelar"
+                variant="outline"
+                onPress={() => setModalEvaluar(false)}
+                style={styles.modalBoton}
+              />
+              <Button
+                title="Enviar Reseña"
+                onPress={handleEnviarEvaluacion}
+                isLoading={enviandoEval}
+                disabled={puntuacion < 1 || !detalle.trim()}
+                style={styles.modalBoton}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <Toast
         message={toast?.message ?? null}
         variant={toast?.variant ?? 'success'}
@@ -425,9 +625,16 @@ const styles = StyleSheet.create({
   reqLabel: {
     marginBottom: 2,
   },
-  cancelButton: {
+  accionesRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  accionBoton: {
+    flex: 1,
+  },
+  botonCancelar: {
     borderColor: colors.error,
-    marginTop: spacing.xs,
   },
   chatLabel: {
     marginTop: spacing.md,
@@ -497,5 +704,55 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     opacity: 0.5,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  modalContent: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    width: '100%',
+    maxWidth: 400,
+    gap: spacing.md,
+  },
+  modalTitle: {
+    textAlign: 'center',
+  },
+  modalLabel: {
+    marginTop: spacing.xs,
+  },
+  estrellasRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  estrellaBoton: {
+    padding: spacing.xs,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontSize: 15,
+    lineHeight: 20,
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  modalBotones: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  modalBoton: {
+    flex: 1,
   },
 });

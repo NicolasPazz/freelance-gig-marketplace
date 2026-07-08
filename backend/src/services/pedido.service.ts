@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Pedido } from '../models/Pedido';
 import { Mensaje } from '../models/Mensaje';
+import { Opinion } from '../models/Opinion';
 import { EstadoPedido } from '../models/EstadoPedido';
 import { AppError } from '../errors/app-error';
 import type { PedidoRepository } from '../repositories/pedido.repository';
@@ -118,6 +119,57 @@ export class PedidoService {
     const mensaje = new Mensaje(randomUUID(), usuario, texto.trim());
     pedido.agregarMensaje(mensaje);
     return this.pedidoRepo.actualizar(pedido);
+  }
+
+  async evaluarPedido(
+    pedidoId: string,
+    usuarioId: string,
+    puntuacion: number,
+    detalle: string
+  ): Promise<Pedido> {
+    const pedido = await this.pedidoRepo.obtenerPorId(pedidoId);
+    if (!pedido) {
+      throw new AppError('El pedido no existe', 404);
+    }
+
+    if (pedido.cliente.id !== usuarioId) {
+      throw new AppError('Solo el cliente puede evaluar el pedido.', 403);
+    }
+
+    if (pedido.estado !== EstadoPedido.ENTREGADO) {
+      throw new AppError('Solo se pueden evaluar pedidos entregados.', 400);
+    }
+
+    if (pedido.opinion) {
+      throw new AppError('Este pedido ya fue evaluado.', 400);
+    }
+
+    if (!Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+      throw new AppError(
+        'La puntuación debe ser un número entero entre 1 y 5.',
+        400
+      );
+    }
+
+    if (!detalle || detalle.trim().length === 0) {
+      throw new AppError('El detalle de la opinión no puede estar vacío.', 400);
+    }
+
+    const opinion = new Opinion(
+      randomUUID(),
+      pedido.cliente,
+      pedido.gig,
+      detalle.trim(),
+      puntuacion
+    );
+
+    pedido.opinion = opinion;
+    pedido.gig.opiniones.push(opinion);
+
+    await this.pedidoRepo.actualizar(pedido);
+    await this.gigRepo.actualizar(pedido.gig);
+
+    return pedido;
   }
 
   async cambiarEstadoPedido(

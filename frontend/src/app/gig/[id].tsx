@@ -18,6 +18,14 @@ interface Paquete {
   diasEntrega: number;
 }
 
+interface Opinion {
+  id: string;
+  cliente: { id: string; nombre: string; apellido: string };
+  detalle: string;
+  puntuacion: number;
+  fecha: string;
+}
+
 interface GigDetalle {
   id: string;
   nombre: string;
@@ -26,6 +34,7 @@ interface GigDetalle {
   categoria: { id: string; nombre: string };
   paquetes: Paquete[];
   vendedor: { id: string; nombre: string; apellido: string };
+  opiniones: Opinion[];
 }
 
 export default function GigDetailScreen() {
@@ -215,6 +224,36 @@ export default function GigDetailScreen() {
         })}
 
         <CustomText variant="h2" style={styles.sectionTitle}>
+          Opiniones ({gig.opiniones.length})
+        </CustomText>
+
+        {gig.opiniones.length === 0 ? (
+          <CustomText variant="body" color="textSecondary">
+            Aún no hay opiniones.
+          </CustomText>
+        ) : (
+          gig.opiniones.map((op) => (
+            <View key={op.id} style={styles.opinionCard}>
+              <View style={styles.opinionHeader}>
+                <CustomText variant="bodyBold">
+                  {op.cliente.nombre} {op.cliente.apellido}
+                </CustomText>
+                <CustomText variant="caption" color="warning">
+                  {'★'.repeat(op.puntuacion)}
+                  {'☆'.repeat(5 - op.puntuacion)} {op.puntuacion.toFixed(1)}
+                </CustomText>
+              </View>
+              <CustomText variant="body" color="textSecondary">
+                {op.detalle}
+              </CustomText>
+              <CustomText variant="small" color="textTertiary">
+                {new Date(op.fecha).toLocaleDateString()}
+              </CustomText>
+            </View>
+          ))
+        )}
+
+        <CustomText variant="h2" style={styles.sectionTitle}>
           Requerimientos
         </CustomText>
 
@@ -306,6 +345,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,
+  },
+  opinionCard: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.xs,
+  },
+  opinionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   textArea: {
     height: 100,

@@ -2,6 +2,7 @@ import { EstadoPedido } from './EstadoPedido';
 import { CambioEstadoPedido } from './CambioEstadoPedido';
 import type { Gig } from './Gig';
 import type { Mensaje } from './Mensaje';
+import type { Opinion } from './Opinion';
 import type { Paquete } from './Paquete';
 import type { Usuario } from './Usuario';
 
@@ -10,6 +11,7 @@ export class Pedido {
   public requerimientos: string = '';
   public readonly historialEstados: CambioEstadoPedido[] = [];
   public readonly mensajes: Mensaje[] = [];
+  public opinion?: Opinion;
 
   constructor(
     public readonly id: string,

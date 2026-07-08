@@ -169,6 +169,44 @@ export class PedidoController {
     }
   };
 
+  evaluarPedido = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const id = req.params.id as string;
+      const { usuarioId, puntuacion, detalle } = req.body;
+
+      if (!id) {
+        throw new AppError('El ID del pedido es obligatorio', 400);
+      }
+      if (!usuarioId || typeof usuarioId !== 'string') {
+        throw new AppError('El ID del usuario es obligatorio', 400);
+      }
+      if (typeof puntuacion !== 'number') {
+        throw new AppError(
+          'La puntuación es obligatoria y debe ser un número',
+          400
+        );
+      }
+      if (!detalle || typeof detalle !== 'string') {
+        throw new AppError('El detalle de la opinión es obligatorio', 400);
+      }
+
+      const pedido = await this.pedidoService.evaluarPedido(
+        id,
+        usuarioId,
+        puntuacion,
+        detalle
+      );
+
+      res.json(pedido);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   cambiarEstadoPedido = async (
     req: Request,
     res: Response,

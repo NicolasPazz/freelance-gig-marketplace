@@ -188,19 +188,11 @@ export const GIGS_MOCK: Gig[] = [
   ),
 ];
 
-GIGS_MOCK[0].puntaje = 4.8;
 GIGS_MOCK[0].fechaPublicacion = new Date('2026-06-15');
-GIGS_MOCK[1].puntaje = 4.5;
 GIGS_MOCK[1].fechaPublicacion = new Date('2026-06-20');
-GIGS_MOCK[2].puntaje = 4.2;
 GIGS_MOCK[2].fechaPublicacion = new Date('2026-06-25');
-GIGS_MOCK[3].puntaje = 4.9;
 GIGS_MOCK[3].fechaPublicacion = new Date('2026-07-01');
-GIGS_MOCK[4].puntaje = 4.0;
 GIGS_MOCK[4].fechaPublicacion = new Date('2026-07-03');
-GIGS_MOCK[5].puntaje = 0;
 GIGS_MOCK[5].fechaPublicacion = new Date('2026-07-05');
-GIGS_MOCK[6].puntaje = 4.6;
 GIGS_MOCK[6].fechaPublicacion = new Date('2026-07-06');
-GIGS_MOCK[7].puntaje = 0;
 GIGS_MOCK[7].fechaPublicacion = new Date('2026-07-07');

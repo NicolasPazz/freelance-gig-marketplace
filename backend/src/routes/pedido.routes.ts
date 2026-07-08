@@ -20,6 +20,7 @@ export function crearPedidoRouter(pedidoController: PedidoController): Router {
     pedidoController.obtenerPedidosPorVendedor
   );
   router.post('/:id/mensajes', pedidoController.enviarMensaje);
+  router.post('/:id/evaluar', pedidoController.evaluarPedido);
   router.patch('/:id/estado', pedidoController.cambiarEstadoPedido);
 
   return router;
