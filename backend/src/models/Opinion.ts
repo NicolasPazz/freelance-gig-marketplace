@@ -15,4 +15,14 @@ export class Opinion {
     public detalle: string,
     public puntuacion: number
   ) {}
+
+  toJSON() {
+    return {
+      id: this.id,
+      cliente: this.cliente,
+      detalle: this.detalle,
+      puntuacion: this.puntuacion,
+      fecha: this.fecha,
+    };
+  }
 }

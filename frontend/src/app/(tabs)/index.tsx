@@ -88,6 +88,11 @@ export default function HomeScreen() {
             Desde ${precioMinimo(item.paquetes)}
           </CustomText>
         </View>
+        <CustomText variant="caption" color="textSecondary">
+          {item.puntaje > 0
+            ? `⭐ ${item.puntaje.toFixed(1)}`
+            : 'Sin calificaciones'}
+        </CustomText>
         {pendientes > 0 ? (
           <View style={styles.pendientesBadge}>
             <CustomText variant="small" color="white">

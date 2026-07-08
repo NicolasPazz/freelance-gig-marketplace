@@ -133,6 +133,21 @@ export default function ChatScreen() {
     );
   }
 
+  function handleRechazar() {
+    Alert.alert(
+      'Rechazar pedido',
+      '¿Estás seguro de que deseas rechazar este pedido?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Sí, rechazar',
+          style: 'destructive',
+          onPress: () => handleCambiarEstado('CANCELADO'),
+        },
+      ]
+    );
+  }
+
   function handleAbrirEvaluar() {
     setPuntuacion(0);
     setDetalle('');
@@ -175,9 +190,28 @@ export default function ChatScreen() {
         return (
           <View style={styles.accionesRow}>
             <Button
-              title="Confirmar Pedido"
+              title="Confirmar"
               onPress={() => handleCambiarEstado('CONFIRMADO')}
               isLoading={accionando === 'CONFIRMADO'}
+              style={styles.accionBoton}
+            />
+            <Button
+              title="Rechazar"
+              variant="outline"
+              onPress={handleRechazar}
+              isLoading={accionando === 'CANCELADO'}
+              style={[styles.accionBoton, styles.botonCancelar]}
+            />
+          </View>
+        );
+      }
+      if (est === 'CONFIRMADO') {
+        return (
+          <View style={styles.accionesRow}>
+            <Button
+              title="Entregar"
+              onPress={() => handleCambiarEstado('ENTREGADO')}
+              isLoading={accionando === 'ENTREGADO'}
               style={styles.accionBoton}
             />
             <Button
@@ -190,11 +224,11 @@ export default function ChatScreen() {
           </View>
         );
       }
-      if (est === 'CONFIRMADO' || est === 'EN_REVISION') {
+      if (est === 'EN_REVISION') {
         return (
           <View style={styles.accionesRow}>
             <Button
-              title="Entregar Trabajo"
+              title="Entregar"
               onPress={() => handleCambiarEstado('ENTREGADO')}
               isLoading={accionando === 'ENTREGADO'}
               style={styles.accionBoton}
@@ -231,7 +265,7 @@ export default function ChatScreen() {
             />
             {!pedido.opinion && (
               <Button
-                title="Evaluar Trabajo"
+                title="Evaluar"
                 onPress={handleAbrirEvaluar}
                 style={styles.accionBoton}
               />

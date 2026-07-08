@@ -200,10 +200,16 @@ export class PedidoService {
   }
 
   /**
-   * Cambia el estado de un pedido. La validación de la máquina de estados
-   * (transiciones permitidas, estados finales) se delega al modelo Pedido.
-   * El servicio solo verifica autorización (pertenencia) y el guard
-   * específico de cancelación sobre estado ENTREGADO.
+   * Cambia el estado de un pedido validando la máquina de estados:
+   *
+   *   PENDIENTE  → freelancer: CONFIRMADO | CANCELADO
+   *              → cliente:    CANCELADO
+   *   CONFIRMADO → freelancer: ENTREGADO  | CANCELADO
+   *              → cliente:    CANCELADO
+   *   ENTREGADO  → cliente:    EN_REVISION
+   *   EN_REVISION → freelancer: ENTREGADO
+   *
+   * Cada transición queda registrada como un mensaje de sistema en el chat.
    */
   async cambiarEstadoPedido(
     pedidoId: string,
@@ -213,6 +219,10 @@ export class PedidoService {
     const pedido = await this.pedidoRepo.obtenerPorId(pedidoId);
     if (!pedido) {
       throw new AppError('El pedido no existe', 404);
+    }
+
+    if (pedido.esEstadoFinal) {
+      throw new AppError('El pedido ya se encuentra en un estado final.', 400);
     }
 
     const usuario = await this.usuarioRepo.obtenerPorId(usuarioId);
@@ -227,17 +237,86 @@ export class PedidoService {
       throw new AppError('No tienes permisos para modificar este pedido.', 403);
     }
 
+    const esCliente = usuario.id === pedido.cliente.id;
+    const esFreelancer = usuario.id === pedido.gig.vendedor.id;
+    const estadoActual = pedido.estado;
+
     if (
-      nuevoEstado === EstadoPedido.CANCELADO &&
-      pedido.estado === EstadoPedido.ENTREGADO
+      !this.validarTransicion(
+        estadoActual,
+        nuevoEstado,
+        esCliente,
+        esFreelancer
+      )
     ) {
-      throw new AppError(
-        'No se puede cancelar un pedido que ya ha sido entregado.',
-        400
-      );
+      throw new AppError('Transición de estado no permitida.', 400);
     }
 
     pedido.actualizarEstado(nuevoEstado, usuario);
+
+    const textoMensaje = this.generarMensajeTransicion(
+      `${usuario.nombre} ${usuario.apellido}`,
+      estadoActual,
+      nuevoEstado,
+      esFreelancer
+    );
+    const mensaje = new Mensaje(randomUUID(), usuario, textoMensaje);
+    pedido.agregarMensaje(mensaje);
+
     return this.pedidoRepo.actualizar(pedido);
+  }
+
+  private validarTransicion(
+    actual: EstadoPedido,
+    nuevo: EstadoPedido,
+    esCliente: boolean,
+    _esFreelancer: boolean
+  ): boolean {
+    switch (actual) {
+      case EstadoPedido.PENDIENTE:
+        if (nuevo === EstadoPedido.CONFIRMADO && _esFreelancer) return true;
+        if (nuevo === EstadoPedido.CANCELADO) return true;
+        return false;
+
+      case EstadoPedido.CONFIRMADO:
+        if (nuevo === EstadoPedido.ENTREGADO && _esFreelancer) return true;
+        if (nuevo === EstadoPedido.CANCELADO) return true;
+        return false;
+
+      case EstadoPedido.ENTREGADO:
+        if (nuevo === EstadoPedido.EN_REVISION && esCliente) return true;
+        return false;
+
+      case EstadoPedido.EN_REVISION:
+        if (nuevo === EstadoPedido.ENTREGADO && _esFreelancer) return true;
+        return false;
+
+      default:
+        return false;
+    }
+  }
+
+  private generarMensajeTransicion(
+    nombreCompleto: string,
+    actual: EstadoPedido,
+    nuevo: EstadoPedido,
+    esFreelancer: boolean
+  ): string {
+    if (nuevo === EstadoPedido.CANCELADO) {
+      if (actual === EstadoPedido.PENDIENTE && esFreelancer) {
+        return `${nombreCompleto} rechazó el pedido.`;
+      }
+      return `${nombreCompleto} canceló el pedido.`;
+    }
+    if (nuevo === EstadoPedido.CONFIRMADO) {
+      return `${nombreCompleto} confirmó el pedido.`;
+    }
+    if (nuevo === EstadoPedido.ENTREGADO) {
+      return `${nombreCompleto} entregó el trabajo.`;
+    }
+    if (nuevo === EstadoPedido.EN_REVISION) {
+      return `${nombreCompleto} solicitó revisión.`;
+    }
+    return `${nombreCompleto} cambió el estado del pedido.`;
   }
 }

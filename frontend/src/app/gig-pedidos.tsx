@@ -146,13 +146,26 @@ export default function GigPedidosScreen() {
           </CustomText>
         ) : null}
 
-        {item._estado === 'PENDIENTE' ? (
+        <View style={styles.pedidoActions}>
+          {item._estado === 'PENDIENTE' ? (
+            <Button
+              title="Confirmar Pedido"
+              onPress={() => confirmarPedido(item.id)}
+              style={styles.actionButton}
+            />
+          ) : null}
           <Button
-            title="Confirmar Pedido"
-            onPress={() => confirmarPedido(item.id)}
-            style={styles.confirmButton}
+            title="Ir al Chat"
+            variant="outline"
+            onPress={() =>
+              router.push({
+                pathname: '/pedido/[id]/chat',
+                params: { id: item.id },
+              })
+            }
+            style={styles.actionButton}
           />
-        ) : null}
+        </View>
       </View>
     );
   }
@@ -169,6 +182,17 @@ export default function GigPedidosScreen() {
       <CustomText variant="h2" style={styles.pageTitle}>
         {nombre}
       </CustomText>
+      {pedidos[0]?.gig.puntaje != null ? (
+        <CustomText
+          variant="caption"
+          color="textSecondary"
+          style={styles.puntajeText}
+        >
+          {pedidos[0].gig.puntaje > 0
+            ? `⭐ ${pedidos[0].gig.puntaje.toFixed(1)}`
+            : 'Sin calificaciones'}
+        </CustomText>
+      ) : null}
       <CustomText variant="body" color="textSecondary" style={styles.subtitle}>
         Pedidos recibidos
       </CustomText>
@@ -255,8 +279,16 @@ const styles = StyleSheet.create({
   entregaText: {
     marginTop: spacing.xs,
   },
-  confirmButton: {
+  pedidoActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     marginTop: spacing.sm,
+  },
+  actionButton: {
+    flex: 1,
+  },
+  puntajeText: {
+    marginBottom: spacing.xs,
   },
   emptyState: {
     alignItems: 'center',

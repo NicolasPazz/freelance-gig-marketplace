@@ -26,4 +26,19 @@ export class Gig {
   tuPrecioEstaEntre(min: number, max: number): boolean {
     return this.paquetes.some((p) => p.precio >= min && p.precio <= max);
   }
+
+  toJSON() {
+    return {
+      id: this.id,
+      nombre: this.nombre,
+      descripcion: this.descripcion,
+      categoria: this.categoria,
+      paquetes: this.paquetes,
+      vendedor: this.vendedor,
+      multimedia: this.multimedia,
+      opiniones: this.opiniones,
+      fechaPublicacion: this.fechaPublicacion,
+      puntaje: this.puntaje,
+    };
+  }
 }
