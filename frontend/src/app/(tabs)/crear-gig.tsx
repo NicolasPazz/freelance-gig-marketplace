@@ -6,6 +6,7 @@ import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
 import { colors, spacing, borderRadius } from '@/theme';
 import { API_BASE_URL } from '@/api/config';
 
@@ -14,6 +15,18 @@ interface PaqueteForm {
   descripcion: string;
   precio: string;
   diasEntrega: string;
+}
+
+interface PaqueteErrores {
+  nombre?: string;
+  precio?: string;
+  diasEntrega?: string;
+}
+
+interface ErroresForm {
+  nombre?: string;
+  descripcion?: string;
+  paquetes: PaqueteErrores[];
 }
 
 interface CategoriaOption {
@@ -29,6 +42,52 @@ const CATEGORIAS: CategoriaOption[] = [
   { id: 'cat-5', nombre: 'Video & Animación' },
 ];
 
+function validarNombre(v: string): string | undefined {
+  if (!v.trim()) return 'El título es obligatorio';
+  if (v.trim().length < 3) return 'Mínimo 3 caracteres';
+  return undefined;
+}
+
+function validarDescripcion(v: string): string | undefined {
+  if (!v.trim()) return 'La descripción es obligatoria';
+  if (v.trim().length < 10) return 'Mínimo 10 caracteres';
+  return undefined;
+}
+
+function validarPaqueteNombre(v: string): string | undefined {
+  if (!v.trim()) return 'El nombre es obligatorio';
+  return undefined;
+}
+
+function validarPaquetePrecio(v: string): string | undefined {
+  if (!v) return 'El precio es obligatorio';
+  const n = Number(v);
+  if (Number.isNaN(n) || n <= 0) return 'Debe ser mayor a 0';
+  return undefined;
+}
+
+function validarPaqueteDias(v: string): string | undefined {
+  if (!v) return 'Los días son obligatorios';
+  const n = Number(v);
+  if (!Number.isInteger(n) || n <= 0) return 'Debe ser un entero > 0';
+  return undefined;
+}
+
+function soloNumeros(v: string): string {
+  return v.replace(/[^0-9]/g, '');
+}
+
+function soloDecimal(v: string): string {
+  const cleaned = v.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  if (parts.length > 2) return parts[0] + '.' + parts.slice(1).join('');
+  return cleaned;
+}
+
+function inicializarErrores(cantidad: number): ErroresForm {
+  return { paquetes: Array.from({ length: cantidad }, () => ({})) };
+}
+
 export default function CrearGigScreen() {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -36,17 +95,23 @@ export default function CrearGigScreen() {
   const [paquetes, setPaquetes] = useState<PaqueteForm[]>([
     { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
   ]);
+  const [errores, setErrores] = useState<ErroresForm>(() =>
+    inicializarErrores(1)
+  );
   const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
-  function agregarPaquete() {
-    setPaquetes([
-      ...paquetes,
-      { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
-    ]);
+  function handleNombreChange(v: string) {
+    setNombre(v);
+    setErrores((prev) => ({ ...prev, nombre: validarNombre(v) }));
   }
 
-  function eliminarPaquete(index: number) {
-    setPaquetes(paquetes.filter((_, i) => i !== index));
+  function handleDescripcionChange(v: string) {
+    setDescripcion(v);
+    setErrores((prev) => ({ ...prev, descripcion: validarDescripcion(v) }));
   }
 
   function actualizarPaquete(
@@ -54,33 +119,67 @@ export default function CrearGigScreen() {
     campo: keyof PaqueteForm,
     valor: string
   ) {
-    setPaquetes(
-      paquetes.map((p, i) => (i === index ? { ...p, [campo]: valor } : p))
+    const nuevos = paquetes.map((p, i) =>
+      i === index ? { ...p, [campo]: valor } : p
+    );
+    setPaquetes(nuevos);
+
+    const nuevoError = { ...errores.paquetes[index] };
+    if (campo === 'nombre') nuevoError.nombre = validarPaqueteNombre(valor);
+    if (campo === 'precio') nuevoError.precio = validarPaquetePrecio(valor);
+    if (campo === 'diasEntrega')
+      nuevoError.diasEntrega = validarPaqueteDias(valor);
+
+    const nuevosErrores = [...errores.paquetes];
+    nuevosErrores[index] = nuevoError;
+    setErrores((prev) => ({ ...prev, paquetes: nuevosErrores }));
+  }
+
+  function handlePrecioChange(index: number, v: string) {
+    actualizarPaquete(index, 'precio', soloDecimal(v));
+  }
+
+  function handleDiasChange(index: number, v: string) {
+    actualizarPaquete(index, 'diasEntrega', soloNumeros(v));
+  }
+
+  function agregarPaquete() {
+    setPaquetes([
+      ...paquetes,
+      { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
+    ]);
+    setErrores((prev) => ({
+      ...prev,
+      paquetes: [...prev.paquetes, {}],
+    }));
+  }
+
+  function eliminarPaquete(index: number) {
+    setPaquetes(paquetes.filter((_, i) => i !== index));
+    setErrores((prev) => ({
+      ...prev,
+      paquetes: prev.paquetes.filter((_, i) => i !== index),
+    }));
+  }
+
+  function hayErrores(): boolean {
+    const e = errores;
+    if (e.nombre || e.descripcion) return true;
+    if (e.paquetes.some((p) => p.nombre || p.precio || p.diasEntrega))
+      return true;
+    return false;
+  }
+
+  function hayCamposVacios(): boolean {
+    if (!nombre.trim() || !descripcion.trim()) return true;
+    if (paquetes.length === 0) return true;
+    return paquetes.some(
+      (p) => !p.nombre.trim() || !p.precio || !p.diasEntrega
     );
   }
 
-  function validar(): string | null {
-    if (!nombre.trim()) return 'El título del Gig es obligatorio';
-    if (!descripcion.trim()) return 'La descripción del Gig es obligatoria';
-    if (paquetes.length === 0) return 'Debe haber al menos un paquete';
-
-    for (let i = 0; i < paquetes.length; i++) {
-      const p = paquetes[i];
-      if (!p.nombre.trim()) return `El paquete ${i + 1} debe tener un nombre`;
-      if (!p.precio || Number(p.precio) <= 0)
-        return `El paquete ${i + 1} debe tener un precio válido mayor a 0`;
-      if (!p.diasEntrega || Number(p.diasEntrega) <= 0)
-        return `El paquete ${i + 1} debe tener días de entrega válidos`;
-    }
-    return null;
-  }
-
   async function handleSubmit() {
-    const error = validar();
-    if (error) {
-      Alert.alert('Error de validación', error);
-      return;
-    }
+    if (hayErrores() || hayCamposVacios()) return;
 
     setIsLoading(true);
     try {
@@ -108,9 +207,7 @@ export default function CrearGigScreen() {
         throw new Error(data.error || `Error ${response.status}`);
       }
 
-      Alert.alert('¡Gig publicado!', 'Tu Gig se ha creado correctamente.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      setToast({ message: '¡Gig publicado!', variant: 'success' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';
       Alert.alert('Error al publicar', message);
@@ -133,10 +230,15 @@ export default function CrearGigScreen() {
           label="Título del Gig"
           placeholder="Ej: Diseño de Logo Profesional"
           value={nombre}
-          onChangeText={setNombre}
+          onChangeText={handleNombreChange}
+          error={errores.nombre}
         />
 
-        <CustomText variant="caption" color="textSecondary" style={styles.categoriaLabel}>
+        <CustomText
+          variant="caption"
+          color="textSecondary"
+          style={styles.categoriaLabel}
+        >
           Categoría
         </CustomText>
         <ScrollView
@@ -170,10 +272,11 @@ export default function CrearGigScreen() {
           label="Descripción"
           placeholder="Describe tu servicio en detalle..."
           value={descripcion}
-          onChangeText={setDescripcion}
+          onChangeText={handleDescripcionChange}
           multiline
           numberOfLines={4}
           style={styles.textArea}
+          error={errores.descripcion}
         />
 
         <View style={styles.paquetesSection}>
@@ -199,13 +302,16 @@ export default function CrearGigScreen() {
                 placeholder="Ej: Básico, Estándar, Premium"
                 value={paquete.nombre}
                 onChangeText={(v) => actualizarPaquete(index, 'nombre', v)}
+                error={errores.paquetes[index]?.nombre}
               />
 
               <Input
                 label="Descripción"
                 placeholder="Qué incluye este paquete"
                 value={paquete.descripcion}
-                onChangeText={(v) => actualizarPaquete(index, 'descripcion', v)}
+                onChangeText={(v) =>
+                  actualizarPaquete(index, 'descripcion', v)
+                }
               />
 
               <View style={styles.row}>
@@ -214,8 +320,9 @@ export default function CrearGigScreen() {
                     label="Precio ($)"
                     placeholder="5000"
                     value={paquete.precio}
-                    onChangeText={(v) => actualizarPaquete(index, 'precio', v)}
-                    keyboardType="numeric"
+                    onChangeText={(v) => handlePrecioChange(index, v)}
+                    keyboardType="decimal-pad"
+                    error={errores.paquetes[index]?.precio}
                   />
                 </View>
                 <View style={styles.halfField}>
@@ -223,10 +330,9 @@ export default function CrearGigScreen() {
                     label="Días de entrega"
                     placeholder="3"
                     value={paquete.diasEntrega}
-                    onChangeText={(v) =>
-                      actualizarPaquete(index, 'diasEntrega', v)
-                    }
-                    keyboardType="numeric"
+                    onChangeText={(v) => handleDiasChange(index, v)}
+                    keyboardType="number-pad"
+                    error={errores.paquetes[index]?.diasEntrega}
                   />
                 </View>
               </View>
@@ -245,9 +351,19 @@ export default function CrearGigScreen() {
           title="Publicar Gig"
           isLoading={isLoading}
           onPress={handleSubmit}
+          disabled={hayErrores() || hayCamposVacios()}
           style={styles.submitButton}
         />
       </ScrollView>
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => {
+          setToast(null);
+          if (toast?.variant === 'success') router.back();
+        }}
+      />
     </ScreenWrapper>
   );
 }

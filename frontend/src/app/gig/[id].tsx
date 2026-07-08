@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Toast } from '@/components/ui/Toast';
+import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import { API_BASE_URL } from '@/api/config';
 
@@ -19,6 +22,7 @@ interface GigDetalle {
   id: string;
   nombre: string;
   descripcion: string;
+  puntaje: number;
   categoria: { id: string; nombre: string };
   paquetes: Paquete[];
   vendedor: { id: string; nombre: string; apellido: string };
@@ -26,8 +30,16 @@ interface GigDetalle {
 
 export default function GigDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { usuario } = useAuth();
   const [gig, setGig] = useState<GigDetalle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(null);
+  const [requerimientos, setRequerimientos] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -45,6 +57,49 @@ export default function GigDetailScreen() {
     }
     load();
   }, [id]);
+
+  useEffect(() => {
+    if (toast?.variant === 'success') {
+      const timer = setTimeout(
+        () => router.push('/(tabs)/mis-pedidos'),
+        2000
+      );
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  async function handleRealizarPedido() {
+    if (!selectedPaqueteId) {
+      setToast({ message: 'Seleccioná un paquete para continuar.', variant: 'error' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/pedidos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clienteId: usuario.id,
+          gigId: id,
+          paqueteId: selectedPaqueteId,
+          requerimientos: requerimientos.trim() || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Error ${response.status}`);
+      }
+
+      setToast({ message: 'Pedido realizado', variant: 'success' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error desconocido';
+      setToast({ message, variant: 'error' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -76,7 +131,10 @@ export default function GigDetailScreen() {
 
   return (
     <ScreenWrapper>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <Button
           title="← Volver"
           variant="outline"
@@ -88,10 +146,17 @@ export default function GigDetailScreen() {
           {gig.nombre}
         </CustomText>
 
-        <View style={styles.categoriaBadge}>
-          <CustomText variant="caption" color="primary">
-            {gig.categoria.nombre}
-          </CustomText>
+        <View style={styles.metaRow}>
+          <View style={styles.categoriaBadge}>
+            <CustomText variant="caption" color="primary">
+              {gig.categoria.nombre}
+            </CustomText>
+          </View>
+          {gig.puntaje > 0 && (
+            <CustomText variant="caption" color="textSecondary">
+              ⭐ {gig.puntaje.toFixed(1)}
+            </CustomText>
+          )}
         </View>
 
         <CustomText variant="body" color="textSecondary" style={styles.desc}>
@@ -102,34 +167,77 @@ export default function GigDetailScreen() {
           Vendido por {gig.vendedor.nombre} {gig.vendedor.apellido}
         </CustomText>
 
-        <CustomText variant="h2" style={styles.paquetesTitle}>
-          Paquetes
+        <CustomText variant="h2" style={styles.sectionTitle}>
+          Elegí un paquete
         </CustomText>
 
-        {gig.paquetes.map((paquete) => (
-          <View key={paquete.id} style={styles.paqueteCard}>
-            <View style={styles.paqueteHeader}>
-              <CustomText variant="h3">{paquete.nombre}</CustomText>
-              <CustomText variant="h2" color="primary">
-                ${paquete.precio}
-              </CustomText>
-            </View>
+        {gig.paquetes.map((paquete) => {
+          const seleccionado = selectedPaqueteId === paquete.id;
+          return (
+            <Pressable
+              key={paquete.id}
+              onPress={() => setSelectedPaqueteId(paquete.id)}
+              style={[
+                styles.paqueteCard,
+                seleccionado && styles.paqueteCardSelected,
+              ]}
+            >
+              <View style={styles.paqueteHeader}>
+                <View style={styles.paqueteInfo}>
+                  <CustomText variant="h3">{paquete.nombre}</CustomText>
+                  {seleccionado && (
+                    <View style={styles.selectedBadge}>
+                      <CustomText variant="small" color="white">
+                        Seleccionado
+                      </CustomText>
+                    </View>
+                  )}
+                </View>
+                <CustomText variant="h2" color="primary">
+                  ${paquete.precio}
+                </CustomText>
+              </View>
 
-            {paquete.descripcion ? (
-              <CustomText variant="body" color="textSecondary">
-                {paquete.descripcion}
-              </CustomText>
-            ) : null}
+              {paquete.descripcion ? (
+                <CustomText variant="body" color="textSecondary">
+                  {paquete.descripcion}
+                </CustomText>
+              ) : null}
 
-            <View style={styles.entregaRow}>
               <CustomText variant="caption" color="textSecondary">
                 Entrega en {paquete.diasEntrega}{' '}
                 {paquete.diasEntrega === 1 ? 'día' : 'días'}
               </CustomText>
-            </View>
-          </View>
-        ))}
+            </Pressable>
+          );
+        })}
+
+        <CustomText variant="h2" style={styles.sectionTitle}>
+          Requerimientos
+        </CustomText>
+
+        <Input
+          placeholder="Contame los detalles de lo que necesitas..."
+          value={requerimientos}
+          onChangeText={setRequerimientos}
+          multiline
+          numberOfLines={4}
+          style={styles.textArea}
+        />
+
+        <Button
+          title="Realizar Pedido"
+          isLoading={isSubmitting}
+          onPress={handleRealizarPedido}
+          style={styles.submitButton}
+        />
       </ScrollView>
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
+      />
     </ScreenWrapper>
   );
 }
@@ -151,6 +259,11 @@ const styles = StyleSheet.create({
   title: {
     marginTop: spacing.sm,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   categoriaBadge: {
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.sm,
@@ -161,24 +274,42 @@ const styles = StyleSheet.create({
   desc: {
     lineHeight: 22,
   },
-  paquetesTitle: {
-    marginTop: spacing.md,
+  sectionTitle: {
+    marginTop: spacing.sm,
   },
   paqueteCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
     gap: spacing.sm,
+  },
+  paqueteCardSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#F5F0FF',
   },
   paqueteHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  entregaRow: {
+  paqueteInfo: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
+  },
+  selectedBadge: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  submitButton: {
+    marginTop: spacing.md,
   },
 });

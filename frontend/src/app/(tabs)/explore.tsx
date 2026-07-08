@@ -105,10 +105,7 @@ export default function ExploreScreen() {
     return Math.min(...paquetes.map((p) => p.precio));
   }
 
-  const categoriasConGigs = new Set(gigs.map((g) => g.categoria.id));
-  const categoriasVisibles = CATEGORIAS.filter((cat) =>
-    categoriasConGigs.has(cat.id)
-  );
+  const categoriasVisibles = CATEGORIAS;
 
   function renderGig({ item }: { item: Gig }) {
     return (
@@ -160,34 +157,32 @@ export default function ExploreScreen() {
   function renderFiltros() {
     return (
       <>
-        {categoriasVisibles.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsContainer}
-          >
-            {categoriasVisibles.map((cat) => {
-              const seleccionada = selectedCategory === cat.id;
-              return (
-                <Pressable
-                  key={cat.id}
-                  onPress={() => toggleCategoria(cat.id)}
-                  style={[
-                    styles.chip,
-                    seleccionada ? styles.chipSelected : styles.chipInactive,
-                  ]}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}
+        >
+          {categoriasVisibles.map((cat) => {
+            const seleccionada = selectedCategory === cat.id;
+            return (
+              <Pressable
+                key={cat.id}
+                onPress={() => toggleCategoria(cat.id)}
+                style={[
+                  styles.chip,
+                  seleccionada ? styles.chipSelected : styles.chipInactive,
+                ]}
+              >
+                <CustomText
+                  variant="caption"
+                  color={seleccionada ? 'white' : 'textSecondary'}
                 >
-                  <CustomText
-                    variant="caption"
-                    color={seleccionada ? 'white' : 'textSecondary'}
-                  >
-                    {cat.nombre}
-                  </CustomText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
+                  {cat.nombre}
+                </CustomText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <ScrollView
           horizontal

@@ -1,20 +1,19 @@
 import { EstadoPedido } from './EstadoPedido';
 import type { Gig } from './Gig';
-import type { Mensaje } from './Mensaje';
 import type { Paquete } from './Paquete';
 import type { Usuario } from './Usuario';
 
 export class Pedido {
-  private _estado: EstadoPedido = EstadoPedido.PENDIENTE;
-  public puntuacion: number = 0;
-  public mensajes: Mensaje[] = [];
+  public readonly fechaCreacion: Date = new Date();
+  public requerimientos: string = '';
 
   constructor(
     public readonly id: string,
     public readonly cliente: Usuario,
     public readonly gig: Gig,
     public readonly paquete: Paquete,
-    public total: number
+    public total: number,
+    private _estado: EstadoPedido = EstadoPedido.PENDIENTE
   ) {}
 
   get estado(): EstadoPedido {

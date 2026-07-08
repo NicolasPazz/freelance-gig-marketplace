@@ -100,8 +100,12 @@ export class GigController {
         typeof req.query.ordenar === 'string'
           ? (req.query.ordenar as OrdenarPor)
           : undefined;
+      const idVendedor =
+        typeof req.query.vendedor === 'string'
+          ? req.query.vendedor
+          : undefined;
 
-      const gigs = await this.gigService.buscarGigs(query, idCategoria, ordenarPor);
+      const gigs = await this.gigService.buscarGigs(query, idCategoria, ordenarPor, idVendedor);
       res.json(gigs);
     } catch (error) {
       next(error);

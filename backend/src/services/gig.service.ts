@@ -83,7 +83,7 @@ export class GigService {
     return this.gigRepo.obtenerTodos();
   }
 
-  async buscarGigs(query?: string, idCategoria?: string, ordenarPor?: OrdenarPor): Promise<Gig[]> {
-    return this.gigRepo.buscar(query, idCategoria, ordenarPor);
+  async buscarGigs(query?: string, idCategoria?: string, ordenarPor?: OrdenarPor, idVendedor?: string): Promise<Gig[]> {
+    return this.gigRepo.buscar(query, idCategoria, ordenarPor, idVendedor);
   }
 }

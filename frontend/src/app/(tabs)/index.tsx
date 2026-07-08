@@ -1,11 +1,120 @@
-import { StyleSheet, View } from 'react-native';
-import { Link } from 'expo-router';
+import { useState, useCallback } from 'react';
+import { FlatList, StyleSheet, View, Pressable } from 'react-native';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
-import { colors, spacing } from '@/theme';
+import { useAuth } from '@/context/AuthContext';
+import { colors, spacing, borderRadius } from '@/theme';
+import { API_BASE_URL } from '@/api/config';
+
+interface Gig {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  categoria: { id: string; nombre: string };
+  paquetes: { precio: number; diasEntrega: number }[];
+  puntaje: number;
+}
 
 export default function HomeScreen() {
+  const { esFreelancer, usuario } = useAuth();
+  const [gigs, setGigs] = useState<Gig[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function fetchMisGigs() {
+    setIsLoading(true);
+    try {
+      const url = `${API_BASE_URL}/api/gigs?vendedor=${usuario.id}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Error');
+      const data: Gig[] = await response.json();
+      setGigs(data);
+    } catch {
+      setGigs([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      if (esFreelancer) fetchMisGigs();
+    }, [esFreelancer, usuario.id])
+  );
+
+  function precioMinimo(paquetes: { precio: number }[]): number {
+    return Math.min(...paquetes.map((p) => p.precio));
+  }
+
+  function renderGig({ item }: { item: Gig }) {
+    return (
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: '/gig/[id]', params: { id: item.id } })
+        }
+        style={({ pressed }) => [
+          styles.gigCard,
+          pressed && styles.gigCardPressed,
+        ]}
+      >
+        <CustomText variant="h3" numberOfLines={1}>
+          {item.nombre}
+        </CustomText>
+        <CustomText
+          variant="body"
+          color="textSecondary"
+          numberOfLines={2}
+          style={styles.gigDesc}
+        >
+          {item.descripcion}
+        </CustomText>
+        <View style={styles.gigFooter}>
+          <View style={styles.categoriaBadge}>
+            <CustomText variant="caption" color="primary">
+              {item.categoria.nombre}
+            </CustomText>
+          </View>
+          <CustomText variant="bodyBold" color="primary">
+            Desde ${precioMinimo(item.paquetes)}
+          </CustomText>
+        </View>
+      </Pressable>
+    );
+  }
+
+  if (esFreelancer) {
+    return (
+      <ScreenWrapper>
+        <CustomText variant="h2" style={styles.pageTitle}>
+          Mis Gigs
+        </CustomText>
+
+        <FlatList
+          data={gigs}
+          keyExtractor={(item) => item.id}
+          renderItem={renderGig}
+          contentContainerStyle={styles.listContent}
+          refreshing={isLoading}
+          onRefresh={fetchMisGigs}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            isLoading ? null : (
+              <View style={styles.emptyState}>
+                <CustomText variant="body" color="textSecondary">
+                  Aún no has publicado ningún Gig.
+                </CustomText>
+                <Link href="/crear-gig" asChild>
+                  <Button title="Publicar un Gig" style={styles.emptyButton} />
+                </Link>
+              </View>
+            )
+          }
+        />
+      </ScreenWrapper>
+    );
+  }
+
   return (
     <ScreenWrapper>
       <View style={styles.container}>
@@ -40,6 +149,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     gap: spacing.xxl,
     paddingHorizontal: spacing.md,
   },
@@ -56,5 +166,46 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: spacing.md,
+  },
+  pageTitle: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  listContent: {
+    paddingBottom: spacing.xxl,
+  },
+  gigCard: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.xs,
+  },
+  gigCardPressed: {
+    opacity: 0.8,
+  },
+  gigDesc: {
+    marginBottom: spacing.xs,
+  },
+  gigFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  categoriaBadge: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: spacing.xxl,
+    gap: spacing.md,
+  },
+  emptyButton: {
+    marginTop: spacing.sm,
   },
 });
