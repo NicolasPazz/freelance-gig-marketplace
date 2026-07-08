@@ -18,7 +18,10 @@ export function Toast({
 }: ToastProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onHideRef = useRef(onHide);
-  onHideRef.current = onHide;
+
+  useEffect(() => {
+    onHideRef.current = onHide;
+  }, [onHide]);
 
   useEffect(() => {
     if (message) {
@@ -40,7 +43,10 @@ export function Toast({
         variant === 'error' ? styles.toastError : styles.toastSuccess,
       ]}
     >
-      <CustomText variant="bodyBold" color={variant === 'error' ? 'error' : 'text'}>
+      <CustomText
+        variant="bodyBold"
+        color={variant === 'error' ? 'error' : 'text'}
+      >
         {message}
       </CustomText>
     </View>

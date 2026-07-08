@@ -33,7 +33,9 @@ export default function GigDetailScreen() {
   const { usuario } = useAuth();
   const [gig, setGig] = useState<GigDetalle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(null);
+  const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(
+    null
+  );
   const [requerimientos, setRequerimientos] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState<{
@@ -60,17 +62,17 @@ export default function GigDetailScreen() {
 
   useEffect(() => {
     if (toast?.variant === 'success') {
-      const timer = setTimeout(
-        () => router.push('/(tabs)/mis-pedidos'),
-        2000
-      );
+      const timer = setTimeout(() => router.push('/(tabs)/mis-pedidos'), 2000);
       return () => clearTimeout(timer);
     }
   }, [toast]);
 
   async function handleRealizarPedido() {
     if (!selectedPaqueteId) {
-      setToast({ message: 'Seleccioná un paquete para continuar.', variant: 'error' });
+      setToast({
+        message: 'Seleccioná un paquete para continuar.',
+        variant: 'error',
+      });
       return;
     }
 

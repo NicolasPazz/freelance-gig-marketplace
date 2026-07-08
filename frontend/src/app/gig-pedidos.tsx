@@ -137,8 +137,7 @@ export default function GigPedidosScreen() {
       );
       setToast({ message: 'Pedido confirmado', variant: 'success' });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Error desconocido';
+      const message = err instanceof Error ? err.message : 'Error desconocido';
       setToast({ message, variant: 'error' });
     }
   }

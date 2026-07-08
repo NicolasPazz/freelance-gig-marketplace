@@ -1,6 +1,7 @@
 import { EstadoPedido } from './EstadoPedido';
 import { CambioEstadoPedido } from './CambioEstadoPedido';
 import type { Gig } from './Gig';
+import type { Mensaje } from './Mensaje';
 import type { Paquete } from './Paquete';
 import type { Usuario } from './Usuario';
 
@@ -8,6 +9,7 @@ export class Pedido {
   public readonly fechaCreacion: Date = new Date();
   public requerimientos: string = '';
   public readonly historialEstados: CambioEstadoPedido[] = [];
+  public readonly mensajes: Mensaje[] = [];
 
   constructor(
     public readonly id: string,
@@ -35,5 +37,9 @@ export class Pedido {
     }
     this._estado = nuevoEstado;
     this.historialEstados.push(new CambioEstadoPedido(nuevoEstado, quien));
+  }
+
+  agregarMensaje(mensaje: Mensaje): void {
+    this.mensajes.push(mensaje);
   }
 }

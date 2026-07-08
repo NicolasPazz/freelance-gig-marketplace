@@ -57,6 +57,14 @@ export default function AppTabs({ esCliente, esFreelancer }: AuthType) {
             />
           </NativeTabs.Trigger>
         )}
+
+        <NativeTabs.Trigger name="mensajes">
+          <NativeTabs.Trigger.Label>Mensajes</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={require('@/assets/images/tabIcons/home.png')}
+            renderingMode="template"
+          />
+        </NativeTabs.Trigger>
       </NativeTabs>
     </View>
   );

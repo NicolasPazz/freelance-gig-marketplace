@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Pedido } from '../models/Pedido';
+import { Mensaje } from '../models/Mensaje';
 import { EstadoPedido } from '../models/EstadoPedido';
 import { AppError } from '../errors/app-error';
 import type { PedidoRepository } from '../repositories/pedido.repository';
@@ -31,10 +32,7 @@ export class PedidoService {
 
     const paquete = gig.paquetes.find((p) => p.id === paqueteId);
     if (!paquete) {
-      throw new AppError(
-        'El paquete especificado no existe en este Gig',
-        404
-      );
+      throw new AppError('El paquete especificado no existe en este Gig', 404);
     }
 
     const pedido = new Pedido(
@@ -72,10 +70,7 @@ export class PedidoService {
     const agrupado: Record<string, { gigId: string; pendientes: number }> = {};
 
     for (const p of pedidos) {
-      if (
-        p.estado === 'PENDIENTE' ||
-        p.estado === 'CONFIRMADO'
-      ) {
+      if (p.estado === 'PENDIENTE' || p.estado === 'CONFIRMADO') {
         const gigId = p.gig.id;
         if (!agrupado[gigId]) {
           agrupado[gigId] = { gigId, pendientes: 0 };
@@ -85,6 +80,44 @@ export class PedidoService {
     }
 
     return Object.values(agrupado);
+  }
+
+  async obtenerPedidosDeVendedor(vendedorId: string): Promise<Pedido[]> {
+    return this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
+  }
+
+  async enviarMensaje(
+    pedidoId: string,
+    usuarioId: string,
+    texto: string
+  ): Promise<Pedido> {
+    const pedido = await this.pedidoRepo.obtenerPorId(pedidoId);
+    if (!pedido) {
+      throw new AppError('El pedido no existe', 404);
+    }
+
+    if (!texto || texto.trim().length === 0) {
+      throw new AppError('El mensaje no puede estar vacío', 400);
+    }
+
+    const usuario = await this.usuarioRepo.obtenerPorId(usuarioId);
+    if (!usuario) {
+      throw new AppError('El usuario especificado no existe', 404);
+    }
+
+    if (
+      usuario.id !== pedido.cliente.id &&
+      usuario.id !== pedido.gig.vendedor.id
+    ) {
+      throw new AppError(
+        'No tienes permisos para enviar mensajes en este pedido.',
+        403
+      );
+    }
+
+    const mensaje = new Mensaje(randomUUID(), usuario, texto.trim());
+    pedido.agregarMensaje(mensaje);
+    return this.pedidoRepo.actualizar(pedido);
   }
 
   async cambiarEstadoPedido(
@@ -106,10 +139,7 @@ export class PedidoService {
       usuario.id !== pedido.cliente.id &&
       usuario.id !== pedido.gig.vendedor.id
     ) {
-      throw new AppError(
-        'No tienes permisos para modificar este pedido.',
-        403
-      );
+      throw new AppError('No tienes permisos para modificar este pedido.', 403);
     }
 
     if (nuevoEstado === EstadoPedido.CANCELADO) {

@@ -1,4 +1,10 @@
-import { Stack, DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import {
+  Stack,
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+  usePathname,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Pressable, StyleSheet, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,9 +14,14 @@ import { colors, spacing, borderRadius } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+const RUTAS_OCULTAS = ['/gig/', '/gig-pedidos', '/pedido/'];
+
 function UserSwitcher() {
   const { usuario, cambiarUsuario } = useAuth();
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+
+  if (RUTAS_OCULTAS.some((r) => pathname.startsWith(r))) return null;
 
   return (
     <Pressable
@@ -18,7 +29,8 @@ function UserSwitcher() {
       style={[styles.switcher, { top: insets.top + spacing.sm }]}
     >
       <CustomText variant="caption" color="white">
-        {usuario.nombre} · {usuario.rol === 'cliente' ? 'Cliente' : 'Freelancer'}
+        {usuario.nombre} ·{' '}
+        {usuario.rol === 'cliente' ? 'Cliente' : 'Freelancer'}
       </CustomText>
     </Pressable>
   );
@@ -31,6 +43,8 @@ function RootLayoutInner() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="gig/[id]" />
+        <Stack.Screen name="gig-pedidos" />
+        <Stack.Screen name="pedido/[id]/chat" />
       </Stack>
       <UserSwitcher />
     </ThemeProvider>

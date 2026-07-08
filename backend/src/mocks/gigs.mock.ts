@@ -21,10 +21,22 @@ export const GIGS_MOCK: Gig[] = [
     cat1,
     [
       new Paquete('pkg-1a', 'Básico', 'Logo simple en formato PNG', 5000, 3),
-      new Paquete('pkg-1b', 'Estándar', 'Logo + variantes de color + PDF', 12000, 5),
-      new Paquete('pkg-1c', 'Premium', 'Logo completo + manual de marca', 25000, 10),
+      new Paquete(
+        'pkg-1b',
+        'Estándar',
+        'Logo + variantes de color + PDF',
+        12000,
+        5
+      ),
+      new Paquete(
+        'pkg-1c',
+        'Premium',
+        'Logo completo + manual de marca',
+        25000,
+        10
+      ),
     ],
-    user2,
+    user2
   ),
   new Gig(
     'gig-2',
@@ -33,9 +45,15 @@ export const GIGS_MOCK: Gig[] = [
     cat2,
     [
       new Paquete('pkg-2a', 'Simple', '1 sección, HTML + CSS', 15000, 5),
-      new Paquete('pkg-2b', 'Profesional', 'Hasta 5 secciones + formulario', 35000, 10),
+      new Paquete(
+        'pkg-2b',
+        'Profesional',
+        'Hasta 5 secciones + formulario',
+        35000,
+        10
+      ),
     ],
-    user1,
+    user1
   ),
   new Gig(
     'gig-3',
@@ -43,11 +61,29 @@ export const GIGS_MOCK: Gig[] = [
     'Gestión de redes sociales para potenciar tu presencia online. Incluye calendario editorial y reportes mensuales.',
     cat3,
     [
-      new Paquete('pkg-3a', 'Bronce', '8 publicaciones/mes + stories', 20000, 7),
-      new Paquete('pkg-3b', 'Plata', '12 publicaciones/mes + stories + respuestas', 35000, 7),
-      new Paquete('pkg-3c', 'Oro', '16 publicaciones/mes + ads básicos', 55000, 7),
+      new Paquete(
+        'pkg-3a',
+        'Bronce',
+        '8 publicaciones/mes + stories',
+        20000,
+        7
+      ),
+      new Paquete(
+        'pkg-3b',
+        'Plata',
+        '12 publicaciones/mes + stories + respuestas',
+        35000,
+        7
+      ),
+      new Paquete(
+        'pkg-3c',
+        'Oro',
+        '16 publicaciones/mes + ads básicos',
+        55000,
+        7
+      ),
     ],
-    user3,
+    user3
   ),
   new Gig(
     'gig-4',
@@ -56,10 +92,22 @@ export const GIGS_MOCK: Gig[] = [
     cat4,
     [
       new Paquete('pkg-4a', 'Corto', 'Artículo de 500 palabras', 8000, 3),
-      new Paquete('pkg-4b', 'Medio', 'Artículo de 1000 palabras + keywords', 15000, 5),
-      new Paquete('pkg-4c', 'Extenso', 'Artículo de 2000 palabras + título SEO', 25000, 7),
+      new Paquete(
+        'pkg-4b',
+        'Medio',
+        'Artículo de 1000 palabras + keywords',
+        15000,
+        5
+      ),
+      new Paquete(
+        'pkg-4c',
+        'Extenso',
+        'Artículo de 2000 palabras + título SEO',
+        25000,
+        7
+      ),
     ],
-    user2,
+    user2
   ),
   new Gig(
     'gig-5',
@@ -67,10 +115,22 @@ export const GIGS_MOCK: Gig[] = [
     'Edición profesional de videos cortos optimizados para TikTok, Reels y YouTube Shorts.',
     cat5,
     [
-      new Paquete('pkg-5a', 'Clip Rápido', 'Video de hasta 30 segundos', 10000, 2),
-      new Paquete('pkg-5b', 'Video Completo', 'Video de hasta 2 minutos con transiciones', 22000, 4),
+      new Paquete(
+        'pkg-5a',
+        'Clip Rápido',
+        'Video de hasta 30 segundos',
+        10000,
+        2
+      ),
+      new Paquete(
+        'pkg-5b',
+        'Video Completo',
+        'Video de hasta 2 minutos con transiciones',
+        22000,
+        4
+      ),
     ],
-    user1,
+    user1
   ),
   new Gig(
     'gig-6',
@@ -78,10 +138,22 @@ export const GIGS_MOCK: Gig[] = [
     'API REST escalable con Node.js, TypeScript y base de datos. Incluye documentación con Swagger.',
     cat2,
     [
-      new Paquete('pkg-6a', 'CRUD Básico', '3 endpoints + documentación', 40000, 7),
-      new Paquete('pkg-6b', 'CRUD Avanzado', 'Hasta 10 endpoints + auth + docs', 80000, 14),
+      new Paquete(
+        'pkg-6a',
+        'CRUD Básico',
+        '3 endpoints + documentación',
+        40000,
+        7
+      ),
+      new Paquete(
+        'pkg-6b',
+        'CRUD Avanzado',
+        'Hasta 10 endpoints + auth + docs',
+        80000,
+        14
+      ),
     ],
-    user3,
+    user3
   ),
   new Gig(
     'gig-7',
@@ -89,20 +161,30 @@ export const GIGS_MOCK: Gig[] = [
     'Diseño de packaging atractivo para tu producto. Incluye mockups 3D y archivo listo para imprenta.',
     cat1,
     [
-      new Paquete('pkg-7a', 'Caja simple', 'Diseño de 1 cara + mockup', 12000, 5),
-      new Paquete('pkg-7b', 'Pack completo', 'Diseño multicara + etiqueta + mockups', 25000, 8),
+      new Paquete(
+        'pkg-7a',
+        'Caja simple',
+        'Diseño de 1 cara + mockup',
+        12000,
+        5
+      ),
+      new Paquete(
+        'pkg-7b',
+        'Pack completo',
+        'Diseño multicara + etiqueta + mockups',
+        25000,
+        8
+      ),
     ],
-    user2,
+    user2
   ),
   new Gig(
     'gig-8',
     'Traducción Profesional EN-ES',
     'Traducción precisa de documentos técnicos y comerciales del inglés al español.',
     cat4,
-    [
-      new Paquete('pkg-8a', 'Por palabra', 'Traducción estándar', 150, 1),
-    ],
-    user1,
+    [new Paquete('pkg-8a', 'Por palabra', 'Traducción estándar', 150, 1)],
+    user1
   ),
 ];
 

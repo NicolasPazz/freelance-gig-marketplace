@@ -18,7 +18,12 @@ export class InMemoryGigRepository implements GigRepository {
     return [...this.gigs];
   }
 
-  async buscar(query?: string, idCategoria?: string, ordenarPor?: OrdenarPor, idVendedor?: string): Promise<Gig[]> {
+  async buscar(
+    query?: string,
+    idCategoria?: string,
+    ordenarPor?: OrdenarPor,
+    idVendedor?: string
+  ): Promise<Gig[]> {
     let resultados = [...this.gigs];
 
     if (idVendedor) {

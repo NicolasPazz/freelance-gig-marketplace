@@ -52,7 +52,11 @@ export default function ExploreScreen() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchIdRef = useRef(0);
 
-  async function doFetch(query: string, categoria: string | null, ordenar: string | null) {
+  async function doFetch(
+    query: string,
+    categoria: string | null,
+    ordenar: string | null
+  ) {
     setIsLoading(true);
     const currentFetch = ++fetchIdRef.current;
     try {

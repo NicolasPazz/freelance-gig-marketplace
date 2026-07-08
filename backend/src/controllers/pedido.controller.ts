@@ -52,9 +52,8 @@ export class PedidoController {
         throw new AppError('El parámetro clienteId es obligatorio', 400);
       }
 
-      const pedidos = await this.pedidoService.listarPedidosPorCliente(
-        clienteId
-      );
+      const pedidos =
+        await this.pedidoService.listarPedidosPorCliente(clienteId);
       res.json(pedidos);
     } catch (error) {
       next(error);
@@ -73,9 +72,8 @@ export class PedidoController {
         throw new AppError('El ID del cliente es obligatorio', 400);
       }
 
-      const pedidos = await this.pedidoService.listarPedidosPorCliente(
-        clienteId
-      );
+      const pedidos =
+        await this.pedidoService.listarPedidosPorCliente(clienteId);
       res.json(pedidos);
     } catch (error) {
       next(error);
@@ -116,6 +114,56 @@ export class PedidoController {
 
       const pedidos = await this.pedidoService.obtenerPedidosDeGig(gigId);
       res.json(pedidos);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  obtenerPedidosPorVendedor = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const vendedorId = req.params.vendedorId as string;
+
+      if (!vendedorId) {
+        throw new AppError('El ID del vendedor es obligatorio', 400);
+      }
+
+      const pedidos =
+        await this.pedidoService.obtenerPedidosDeVendedor(vendedorId);
+      res.json(pedidos);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  enviarMensaje = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const pedidoId = req.params.id as string;
+      const { usuarioId, texto } = req.body;
+
+      if (!pedidoId) {
+        throw new AppError('El ID del pedido es obligatorio', 400);
+      }
+      if (!usuarioId || typeof usuarioId !== 'string') {
+        throw new AppError('El ID del usuario es obligatorio', 400);
+      }
+      if (!texto || typeof texto !== 'string') {
+        throw new AppError('El texto del mensaje es obligatorio', 400);
+      }
+
+      const pedido = await this.pedidoService.enviarMensaje(
+        pedidoId,
+        usuarioId,
+        texto
+      );
+      res.status(201).json(pedido);
     } catch (error) {
       next(error);
     }

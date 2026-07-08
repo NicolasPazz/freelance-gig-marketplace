@@ -25,21 +25,20 @@ export default function HomeScreen() {
   );
   const [isLoading, setIsLoading] = useState(false);
 
-  async function fetchMisGigs() {
+  const fetchMisGigs = useCallback(async () => {
     setIsLoading(true);
     try {
       const [gigsRes, conteoRes] = await Promise.all([
         fetch(`${API_BASE_URL}/api/gigs?vendedor=${usuario.id}`),
-        fetch(
-          `${API_BASE_URL}/api/pedidos/pendientes/vendedor/${usuario.id}`
-        ),
+        fetch(`${API_BASE_URL}/api/pedidos/pendientes/vendedor/${usuario.id}`),
       ]);
 
       if (!gigsRes.ok) throw new Error('Error');
 
       const gigsData: Gig[] = await gigsRes.json();
-      const conteoData: { gigId: string; pendientes: number }[] =
-        conteoRes.ok ? await conteoRes.json() : [];
+      const conteoData: { gigId: string; pendientes: number }[] = conteoRes.ok
+        ? await conteoRes.json()
+        : [];
 
       const map: Record<string, number> = {};
       for (const item of conteoData) {
@@ -54,12 +53,12 @@ export default function HomeScreen() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [usuario.id]);
 
   useFocusEffect(
     useCallback(() => {
       if (esFreelancer) fetchMisGigs();
-    }, [esFreelancer, usuario.id])
+    }, [esFreelancer, fetchMisGigs])
   );
 
   function precioMinimo(paquetes: { precio: number }[]): number {

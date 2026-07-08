@@ -309,9 +309,7 @@ export default function CrearGigScreen() {
                 label="Descripción"
                 placeholder="Qué incluye este paquete"
                 value={paquete.descripcion}
-                onChangeText={(v) =>
-                  actualizarPaquete(index, 'descripcion', v)
-                }
+                onChangeText={(v) => actualizarPaquete(index, 'descripcion', v)}
               />
 
               <View style={styles.row}>

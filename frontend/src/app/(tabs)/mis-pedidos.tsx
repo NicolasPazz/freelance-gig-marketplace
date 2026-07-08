@@ -73,8 +73,7 @@ function calcularDiasRestantes(
       texto: `Entrega estimada en ${diffDias} día${diffDias > 1 ? 's' : ''}`,
       color: 'primary',
     };
-  if (diffDias === 0)
-    return { texto: 'Entrega para hoy', color: 'warning' };
+  if (diffDias === 0) return { texto: 'Entrega para hoy', color: 'warning' };
   return {
     texto: `Atrasado por ${Math.abs(diffDias)} día${
       Math.abs(diffDias) > 1 ? 's' : ''
@@ -89,7 +88,7 @@ export default function MisPedidosScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [cancelandoId, setCancelandoId] = useState<string | null>(null);
 
-  async function fetchPedidos() {
+  const fetchPedidos = useCallback(async () => {
     setIsLoading(true);
     try {
       const response = await fetch(
@@ -103,12 +102,12 @@ export default function MisPedidosScreen() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [usuario.id]);
 
   useFocusEffect(
     useCallback(() => {
       fetchPedidos();
-    }, [usuario.id])
+    }, [fetchPedidos])
   );
 
   function handleCancelar(pedidoId: string) {
@@ -148,8 +147,7 @@ export default function MisPedidosScreen() {
 
       await fetchPedidos();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Error desconocido';
+      const message = err instanceof Error ? err.message : 'Error desconocido';
       Alert.alert('Error', message);
     } finally {
       setCancelandoId(null);
@@ -194,11 +192,7 @@ export default function MisPedidosScreen() {
         </CustomText>
 
         {item.requerimientos ? (
-          <CustomText
-            variant="caption"
-            color="textTertiary"
-            numberOfLines={2}
-          >
+          <CustomText variant="caption" color="textTertiary" numberOfLines={2}>
             {item.requerimientos}
           </CustomText>
         ) : null}
