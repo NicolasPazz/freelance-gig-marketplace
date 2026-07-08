@@ -21,13 +21,13 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+          <TabTrigger name="home" href="/(tabs)/index" asChild>
+            <TabButton>Inicio</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="explore" href="/(tabs)/explore" asChild>
+            <TabButton>Explorar</TabButton>
           </TabTrigger>
-          <TabTrigger name="crear-gig" href="/crear-gig" asChild>
+          <TabTrigger name="crear-gig" href="/(tabs)/crear-gig" asChild>
             <TabButton>Nuevo Gig</TabButton>
           </TabTrigger>
         </CustomTabList>

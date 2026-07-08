@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import {
   FlatList,
   ScrollView,
@@ -6,6 +6,7 @@ import {
   View,
   Pressable,
 } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Input } from '@/components/ui/Input';
@@ -39,10 +40,11 @@ export default function ExploreScreen() {
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFirstRender = useRef(true);
+  const fetchIdRef = useRef(0);
 
   async function doFetch(query: string, categoria: string | null) {
     setIsLoading(true);
+    const currentFetch = ++fetchIdRef.current;
     try {
       const params = new URLSearchParams();
       if (query.trim()) params.set('query', query.trim());
@@ -54,41 +56,54 @@ export default function ExploreScreen() {
       const response = await fetch(url);
       if (!response.ok) throw new Error('Error al obtener Gigs');
       const data: Gig[] = await response.json();
-      setGigs(data);
+      if (currentFetch === fetchIdRef.current) setGigs(data);
     } catch {
-      setGigs([]);
+      if (currentFetch === fetchIdRef.current) setGigs([]);
     } finally {
-      setIsLoading(false);
+      if (currentFetch === fetchIdRef.current) setIsLoading(false);
     }
   }
 
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      doFetch('', null);
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      doFetch(searchQuery, selectedCategory);
+    }, [searchQuery, selectedCategory])
+  );
 
+  function handleSearchChange(text: string) {
+    setSearchQuery(text);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      doFetch(searchQuery, selectedCategory);
+      doFetch(text, selectedCategory);
     }, 400);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [searchQuery, selectedCategory]);
+  }
 
   function toggleCategoria(id: string) {
-    setSelectedCategory((prev) => (prev === id ? null : id));
+    const next = selectedCategory === id ? null : id;
+    setSelectedCategory(next);
+    doFetch(searchQuery, next);
   }
 
   function precioMinimo(paquetes: { precio: number }[]): number {
     return Math.min(...paquetes.map((p) => p.precio));
   }
 
+  const categoriasConGigs = new Set(gigs.map((g) => g.categoria.id));
+  const categoriasVisibles = CATEGORIAS.filter((cat) =>
+    categoriasConGigs.has(cat.id)
+  );
+
   function renderGig({ item }: { item: Gig }) {
     return (
-      <View style={styles.gigCard}>
+      <Pressable
+        onPress={() => {
+          router.push({ pathname: '/gig/[id]', params: { id: item.id } });
+        }}
+        style={({ pressed }) => [
+          styles.gigCard,
+          pressed && styles.gigCardPressed,
+        ]}
+      >
         <CustomText variant="h3" numberOfLines={1}>
           {item.nombre}
         </CustomText>
@@ -113,50 +128,39 @@ export default function ExploreScreen() {
             Desde ${precioMinimo(item.paquetes)}
           </CustomText>
         </View>
-      </View>
+      </Pressable>
     );
   }
 
-  function renderListHeader() {
+  function renderCategorias() {
+    if (categoriasVisibles.length === 0) return null;
     return (
-      <View style={styles.headerContainer}>
-        <CustomText variant="h2" style={styles.title}>
-          Explorar Gigs
-        </CustomText>
-
-        <Input
-          placeholder="Buscar por nombre o descripción..."
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoriasContainer}
-        >
-          {CATEGORIAS.map((cat) => {
-            const seleccionada = selectedCategory === cat.id;
-            return (
-              <Pressable
-                key={cat.id}
-                onPress={() => toggleCategoria(cat.id)}
-                style={[
-                  styles.chip,
-                  seleccionada ? styles.chipSelected : styles.chipInactive,
-                ]}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoriasContainer}
+      >
+        {categoriasVisibles.map((cat) => {
+          const seleccionada = selectedCategory === cat.id;
+          return (
+            <Pressable
+              key={cat.id}
+              onPress={() => toggleCategoria(cat.id)}
+              style={[
+                styles.chip,
+                seleccionada ? styles.chipSelected : styles.chipInactive,
+              ]}
+            >
+              <CustomText
+                variant="caption"
+                color={seleccionada ? 'white' : 'textSecondary'}
               >
-                <CustomText
-                  variant="caption"
-                  color={seleccionada ? 'white' : 'textSecondary'}
-                >
-                  {cat.nombre}
-                </CustomText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+                {cat.nombre}
+              </CustomText>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     );
   }
 
@@ -182,16 +186,29 @@ export default function ExploreScreen() {
 
   return (
     <ScreenWrapper>
+      <View style={styles.searchSection}>
+        <CustomText variant="h2" style={styles.title}>
+          Explorar Gigs
+        </CustomText>
+
+        <Input
+          placeholder="Buscar por nombre o descripción..."
+          value={searchQuery}
+          onChangeText={handleSearchChange}
+        />
+      </View>
+
       <FlatList
         data={gigs}
         keyExtractor={(item) => item.id}
         renderItem={renderGig}
-        ListHeaderComponent={renderListHeader}
+        ListHeaderComponent={renderCategorias}
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         onRefresh={() => doFetch(searchQuery, selectedCategory)}
         refreshing={isLoading}
+        keyboardShouldPersistTaps="handled"
       />
     </ScreenWrapper>
   );
@@ -201,9 +218,9 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: spacing.xxl,
   },
-  headerContainer: {
+  searchSection: {
     gap: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.md,
   },
   title: {
     marginTop: spacing.sm,
@@ -234,6 +251,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.xs,
+  },
+  gigCardPressed: {
+    opacity: 0.8,
   },
   gigDesc: {
     marginBottom: spacing.xs,

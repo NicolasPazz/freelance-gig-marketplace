@@ -16,9 +16,23 @@ interface PaqueteForm {
   diasEntrega: string;
 }
 
+interface CategoriaOption {
+  id: string;
+  nombre: string;
+}
+
+const CATEGORIAS: CategoriaOption[] = [
+  { id: 'cat-1', nombre: 'Diseño Gráfico' },
+  { id: 'cat-2', nombre: 'Programación' },
+  { id: 'cat-3', nombre: 'Marketing Digital' },
+  { id: 'cat-4', nombre: 'Redacción' },
+  { id: 'cat-5', nombre: 'Video & Animación' },
+];
+
 export default function CrearGigScreen() {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
+  const [idCategoria, setIdCategoria] = useState('cat-1');
   const [paquetes, setPaquetes] = useState<PaqueteForm[]>([
     { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
   ]);
@@ -73,7 +87,7 @@ export default function CrearGigScreen() {
       const body = {
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
-        idCategoria: 'cat-1',
+        idCategoria,
         idVendedor: 'user-1',
         paquetes: paquetes.map((p) => ({
           nombre: p.nombre.trim(),
@@ -121,6 +135,36 @@ export default function CrearGigScreen() {
           value={nombre}
           onChangeText={setNombre}
         />
+
+        <CustomText variant="caption" color="textSecondary" style={styles.categoriaLabel}>
+          Categoría
+        </CustomText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoriasContainer}
+        >
+          {CATEGORIAS.map((cat) => {
+            const seleccionada = idCategoria === cat.id;
+            return (
+              <Pressable
+                key={cat.id}
+                onPress={() => setIdCategoria(cat.id)}
+                style={[
+                  styles.chip,
+                  seleccionada ? styles.chipSelected : styles.chipInactive,
+                ]}
+              >
+                <CustomText
+                  variant="caption"
+                  color={seleccionada ? 'white' : 'textSecondary'}
+                >
+                  {cat.nombre}
+                </CustomText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <Input
           label="Descripción"
@@ -219,6 +263,27 @@ const styles = StyleSheet.create({
   textArea: {
     height: 100,
     textAlignVertical: 'top',
+  },
+  categoriaLabel: {
+    marginBottom: -spacing.sm,
+  },
+  categoriasContainer: {
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+  },
+  chipSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipInactive: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
   },
   paquetesSection: {
     gap: spacing.md,
