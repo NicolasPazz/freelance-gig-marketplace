@@ -17,7 +17,11 @@ import { Button } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
-import type { ColorKey } from '@/theme';
+import {
+  PUNTUACION_MIN,
+  PUNTUACION_MAX,
+  CHAT_MAX_LENGTH,
+} from '@/constants/pedido';
 import {
   listarPedidosCliente,
   listarPedidosVendedor,
@@ -59,6 +63,10 @@ export default function ChatScreen() {
         }
       } catch {
         setPedido(null);
+        setToast({
+          message: 'No se pudo cargar el pedido.',
+          variant: 'error',
+        });
       }
     })();
   }, [id, usuario.id]);
@@ -132,7 +140,13 @@ export default function ChatScreen() {
   }
 
   async function handleEnviarEvaluacion() {
-    if (!pedido || puntuacion < 1 || puntuacion > 5 || !detalle.trim()) return;
+    if (
+      !pedido ||
+      puntuacion < PUNTUACION_MIN ||
+      puntuacion > PUNTUACION_MAX ||
+      !detalle.trim()
+    )
+      return;
     setEnviandoEval(true);
     try {
       const actualizado = await evaluarPedido(
@@ -394,7 +408,7 @@ export default function ChatScreen() {
             value={texto}
             onChangeText={setTexto}
             multiline
-            maxLength={1000}
+            maxLength={CHAT_MAX_LENGTH}
           />
           <Pressable
             onPress={handleEnviar}
@@ -432,20 +446,22 @@ export default function ChatScreen() {
               Puntuación
             </CustomText>
             <View style={styles.estrellasRow}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable
-                  key={n}
-                  onPress={() => setPuntuacion(n)}
-                  style={styles.estrellaBoton}
-                >
-                  <CustomText
-                    variant="h1"
-                    color={n <= puntuacion ? 'warning' : 'textTertiary'}
+              {Array.from({ length: PUNTUACION_MAX }, (_, i) => i + 1).map(
+                (n) => (
+                  <Pressable
+                    key={n}
+                    onPress={() => setPuntuacion(n)}
+                    style={styles.estrellaBoton}
                   >
-                    ★
-                  </CustomText>
-                </Pressable>
-              ))}
+                    <CustomText
+                      variant="h1"
+                      color={n <= puntuacion ? 'warning' : 'textTertiary'}
+                    >
+                      ★
+                    </CustomText>
+                  </Pressable>
+                )
+              )}
             </View>
 
             <CustomText

@@ -5,7 +5,6 @@ import {
   ThemeProvider,
   usePathname,
 } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { Pressable, StyleSheet, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/context/AuthContext';

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
+import { PUNTUACION_MAX } from '@/constants/pedido';
 import { obtenerGig } from '@/api/gig';
 import { crearPedido } from '@/api/pedido';
 import type { Gig } from '@/types';
@@ -36,6 +37,10 @@ export default function GigDetailScreen() {
         setGig(data);
       } catch {
         setGig(null);
+        setToast({
+          message: 'No se pudo cargar el detalle del Gig.',
+          variant: 'error',
+        });
       } finally {
         setIsLoading(false);
       }
@@ -45,7 +50,10 @@ export default function GigDetailScreen() {
 
   useEffect(() => {
     if (toast?.variant === 'success') {
-      const timer = setTimeout(() => router.push('/(tabs)/mis-pedidos'), REDIRECT_DELAY_MS);
+      const timer = setTimeout(
+        () => router.push('/(tabs)/mis-pedidos'),
+        REDIRECT_DELAY_MS
+      );
       return () => clearTimeout(timer);
     }
   }, [toast]);
@@ -204,7 +212,8 @@ export default function GigDetailScreen() {
                 </CustomText>
                 <CustomText variant="caption" color="warning">
                   {'★'.repeat(op.puntuacion)}
-                  {'☆'.repeat(5 - op.puntuacion)} {op.puntuacion.toFixed(1)}
+                  {'☆'.repeat(PUNTUACION_MAX - op.puntuacion)}{' '}
+                  {op.puntuacion.toFixed(1)}
                 </CustomText>
               </View>
               <CustomText variant="body" color="textSecondary">

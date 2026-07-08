@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from './errors/app-error';
-import { PORT, CORS_ORIGIN } from './config';
+import { CORS_ORIGIN } from './config';
 import { InMemoryGigRepository } from './repositories/implementations/in-memory-gig.repository';
 import { InMemoryCategoriaRepository } from './repositories/implementations/in-memory-categoria.repository';
 import { InMemoryUsuarioRepository } from './repositories/implementations/in-memory-usuario.repository';
@@ -47,7 +47,5 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
-
-app.listen(PORT, () => console.log(`Servidor corriendo en puerto ${PORT}`));
 
 export default app;

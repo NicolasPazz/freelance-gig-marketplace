@@ -69,6 +69,10 @@ export default function GigPedidosScreen() {
         setPedidos(data);
       } catch {
         setPedidos([]);
+        setToast({
+          message: 'No se pudieron cargar los pedidos de este Gig.',
+          variant: 'error',
+        });
       } finally {
         setIsLoading(false);
       }

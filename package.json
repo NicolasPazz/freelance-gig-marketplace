@@ -4,8 +4,13 @@
   "private": true,
   "workspaces": ["backend", "frontend"],
   "scripts": {
-    "fix:all": "npm run lint -ws && npm run format -ws",
+    "dev": "npm run dev -w backend & npm start -w frontend",
+    "build": "npm run build -w backend",
+    "start": "npm start -w backend",
     "start:backend": "npm run dev -w backend",
-    "start:frontend": "npm start -w frontend"
+    "start:frontend": "npm start -w frontend",
+    "lint": "npm run lint --workspaces",
+    "format": "npm run format --workspaces",
+    "fix:all": "npm run lint --workspaces && npm run format --workspaces"
   }
 }

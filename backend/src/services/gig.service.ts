@@ -80,7 +80,7 @@ export class GigService {
   async obtenerGig(id: string): Promise<Gig> {
     const gig = await this.gigRepo.obtenerPorId(id);
     if (!gig) {
-      throw new AppError('Gig no encontrado', 404);
+      throw new AppError('El Gig solicitado no existe', 404);
     }
     return gig;
   }

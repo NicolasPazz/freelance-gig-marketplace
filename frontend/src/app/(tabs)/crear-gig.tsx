@@ -10,6 +10,11 @@ import { Toast } from '@/components/ui/Toast';
 import { colors, spacing, borderRadius } from '@/theme';
 import { crearGig } from '@/api/gig';
 import { CATEGORIAS } from '@/constants/categorias';
+import {
+  NOMBRE_GIG_MIN_LENGTH,
+  DESCRIPCION_GIG_MIN_LENGTH,
+} from '@/constants/gig';
+import { useAuth } from '@/context/AuthContext';
 
 interface PaqueteForm {
   nombre: string;
@@ -32,13 +37,15 @@ interface ErroresForm {
 
 function validarNombre(v: string): string | undefined {
   if (!v.trim()) return 'El título es obligatorio';
-  if (v.trim().length < 3) return 'Mínimo 3 caracteres';
+  if (v.trim().length < NOMBRE_GIG_MIN_LENGTH)
+    return `Mínimo ${NOMBRE_GIG_MIN_LENGTH} caracteres`;
   return undefined;
 }
 
 function validarDescripcion(v: string): string | undefined {
   if (!v.trim()) return 'La descripción es obligatoria';
-  if (v.trim().length < 10) return 'Mínimo 10 caracteres';
+  if (v.trim().length < DESCRIPCION_GIG_MIN_LENGTH)
+    return `Mínimo ${DESCRIPCION_GIG_MIN_LENGTH} caracteres`;
   return undefined;
 }
 
@@ -77,9 +84,10 @@ function inicializarErrores(cantidad: number): ErroresForm {
 }
 
 export default function CrearGigScreen() {
+  const { usuario } = useAuth();
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [idCategoria, setIdCategoria] = useState('cat-1');
+  const [idCategoria, setIdCategoria] = useState(CATEGORIAS[0]?.id ?? '');
   const [paquetes, setPaquetes] = useState<PaqueteForm[]>([
     { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
   ]);
@@ -175,7 +183,7 @@ export default function CrearGigScreen() {
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
         idCategoria,
-        idVendedor: 'user-1',
+        idVendedor: usuario.id,
         paquetes: paquetes.map((p) => ({
           nombre: p.nombre.trim(),
           descripcion: p.descripcion.trim(),

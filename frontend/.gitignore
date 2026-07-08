@@ -44,3 +44,7 @@ example
 /android
 
 *.log
+
+.claude
+*.md
+!README.md

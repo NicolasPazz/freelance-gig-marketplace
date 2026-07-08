@@ -1,6 +1,7 @@
 import { EstadoPedido } from './EstadoPedido';
 import { CambioEstadoPedido } from './CambioEstadoPedido';
 import { ESTADOS_FINALES } from '../config/estado-maquina';
+import { AppError } from '../errors/app-error';
 import type { Gig } from './Gig';
 import type { Mensaje } from './Mensaje';
 import type { Opinion } from './Opinion';
@@ -37,8 +38,9 @@ export class Pedido {
 
   actualizarEstado(nuevoEstado: EstadoPedido, quien: Usuario): void {
     if (this.esEstadoFinal) {
-      throw new Error(
-        `No se puede cambiar el estado de un pedido en estado ${this._estado}`
+      throw new AppError(
+        `No se puede cambiar el estado de un pedido en estado ${this._estado}`,
+        400
       );
     }
     this._estado = nuevoEstado;
