@@ -61,6 +61,10 @@ export class PedidoService {
     return this.pedidoRepo.obtenerPorCliente(clienteId);
   }
 
+  async obtenerPedidosDeGig(gigId: string): Promise<Pedido[]> {
+    return this.pedidoRepo.obtenerPedidosPorGig(gigId);
+  }
+
   async cambiarEstadoPedido(
     pedidoId: string,
     nuevoEstado: EstadoPedido,

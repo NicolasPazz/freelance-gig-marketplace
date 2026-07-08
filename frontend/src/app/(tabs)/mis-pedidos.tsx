@@ -22,7 +22,11 @@ interface Pedido {
   requerimientos: string;
   fechaCreacion: string;
   historialEstados: CambioEstadoPedido[];
-  gig: { id: string; nombre: string };
+  gig: {
+    id: string;
+    nombre: string;
+    vendedor: { id: string; nombre: string; apellido: string };
+  };
   paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
 }
 
@@ -131,6 +135,10 @@ export default function MisPedidosScreen() {
             </CustomText>
           </View>
         </View>
+
+        <CustomText variant="body" color="textSecondary">
+          Por {item.gig.vendedor.nombre} {item.gig.vendedor.apellido}
+        </CustomText>
 
         <CustomText variant="body" color="textSecondary">
           {item.paquete.nombre} — ${item.total}

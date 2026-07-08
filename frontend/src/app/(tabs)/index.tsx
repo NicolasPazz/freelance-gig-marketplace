@@ -51,7 +51,10 @@ export default function HomeScreen() {
     return (
       <Pressable
         onPress={() =>
-          router.push({ pathname: '/gig/[id]', params: { id: item.id } })
+          router.push({
+            pathname: '/gig-pedidos',
+            params: { gigId: item.id, nombre: item.nombre },
+          })
         }
         style={({ pressed }) => [
           styles.gigCard,

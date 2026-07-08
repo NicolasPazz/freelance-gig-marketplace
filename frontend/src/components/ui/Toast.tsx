@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 4,
     elevation: 6,
-    zIndex: 999,
+    zIndex: 9999,
   },
   toastSuccess: {
     backgroundColor: colors.successLight,

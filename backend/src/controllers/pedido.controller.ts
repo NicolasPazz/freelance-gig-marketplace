@@ -82,6 +82,25 @@ export class PedidoController {
     }
   };
 
+  obtenerPedidosPorGig = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const gigId = req.params.gigId as string;
+
+      if (!gigId) {
+        throw new AppError('El ID del Gig es obligatorio', 400);
+      }
+
+      const pedidos = await this.pedidoService.obtenerPedidosDeGig(gigId);
+      res.json(pedidos);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   cambiarEstadoPedido = async (
     req: Request,
     res: Response,

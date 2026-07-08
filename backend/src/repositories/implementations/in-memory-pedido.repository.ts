@@ -17,6 +17,10 @@ export class InMemoryPedidoRepository implements PedidoRepository {
     return this.pedidos.filter((p) => p.cliente.id === clienteId);
   }
 
+  async obtenerPedidosPorGig(gigId: string): Promise<Pedido[]> {
+    return this.pedidos.filter((p) => p.gig.id === gigId);
+  }
+
   async actualizar(pedido: Pedido): Promise<Pedido> {
     const index = this.pedidos.findIndex((p) => p.id === pedido.id);
     if (index === -1) {
