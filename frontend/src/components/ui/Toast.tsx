@@ -10,6 +10,10 @@ interface ToastProps {
   onHide: () => void;
 }
 
+/**
+ * Toast auto-ocultable. Desaparece tras `duration` ms llamando a onHide.
+ * Se posiciona absoluto en la parte superior de la pantalla.
+ */
 export function Toast({
   message,
   variant = 'success',

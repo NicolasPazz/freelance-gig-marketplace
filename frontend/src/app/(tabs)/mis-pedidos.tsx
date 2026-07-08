@@ -7,45 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface CambioEstadoPedido {
-  id: string;
-  estado: string;
-  quien: { id: string; nombre: string; apellido: string };
-  fecha: string;
-}
-
-interface Pedido {
-  id: string;
-  _estado: string;
-  total: number;
-  requerimientos: string;
-  fechaCreacion: string;
-  historialEstados: CambioEstadoPedido[];
-  gig: {
-    id: string;
-    nombre: string;
-    vendedor: { id: string; nombre: string; apellido: string };
-  };
-  paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
-}
-
-const MAP_ESTADO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  CONFIRMADO: 'Confirmado',
-  EN_REVISION: 'En revisión',
-  ENTREGADO: 'Entregado',
-  CANCELADO: 'Cancelado',
-};
-
-const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
-  PENDIENTE: 'warning',
-  CONFIRMADO: 'primary',
-  EN_REVISION: 'primaryLight',
-  ENTREGADO: 'success',
-  CANCELADO: 'error',
-};
+import { listarPedidosCliente, cambiarEstado } from '@/api/pedido';
+import { EstadoPedido, type Pedido } from '@/types';
+import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
 
 function calcularDiasRestantes(
   pedido: Pedido
@@ -91,11 +55,7 @@ export default function MisPedidosScreen() {
   const fetchPedidos = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/cliente/${usuario.id}`
-      );
-      if (!response.ok) throw new Error('Error');
-      const data: Pedido[] = await response.json();
+      const data = await listarPedidosCliente(usuario.id);
       setPedidos(data);
     } catch {
       setPedidos([]);
@@ -128,23 +88,7 @@ export default function MisPedidosScreen() {
   async function ejecutarCancelacion(pedidoId: string) {
     setCancelandoId(pedidoId);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/${pedidoId}/estado`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nuevoEstado: 'CANCELADO',
-            usuarioId: usuario.id,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-
+      await cambiarEstado(pedidoId, EstadoPedido.CANCELADO, usuario.id);
       await fetchPedidos();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';

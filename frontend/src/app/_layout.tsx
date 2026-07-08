@@ -11,17 +11,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { CustomText } from '@/components/ui/CustomText';
 import { colors, spacing, borderRadius } from '@/theme';
-
-SplashScreen.preventAutoHideAsync();
-
-const RUTAS_OCULTAS = ['/gig/', '/gig-pedidos', '/pedido/'];
+import { RUTAS_OCULTAS_SWITCHER } from '@/constants/navegacion';
 
 function UserSwitcher() {
   const { usuario, cambiarUsuario } = useAuth();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
 
-  if (RUTAS_OCULTAS.some((r) => pathname.startsWith(r))) return null;
+  if (RUTAS_OCULTAS_SWITCHER.some((r) => pathname.startsWith(r))) return null;
 
   return (
     <Pressable

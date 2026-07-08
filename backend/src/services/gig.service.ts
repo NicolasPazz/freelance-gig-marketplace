@@ -3,6 +3,7 @@ import { Gig } from '../models/Gig';
 import { Paquete } from '../models/Paquete';
 import type { CrearGigDto } from '../dtos/crear-gig.dto';
 import { AppError } from '../errors/app-error';
+import { PRECIO_PAQUETE_MIN, DIAS_ENTREGA_PAQUETE_MIN } from '../config';
 import type { GigRepository, OrdenarPor } from '../repositories/gig.repository';
 import type { CategoriaRepository } from '../repositories/categoria.repository';
 import type { UsuarioRepository } from '../repositories/usuario.repository';
@@ -14,6 +15,11 @@ export class GigService {
     private readonly usuarioRepo: UsuarioRepository
   ) {}
 
+  /**
+   * Crea un nuevo Gig validando que el vendedor, la categoría y los paquetes
+   * cumplan las reglas de negocio (precio > 0, días de entrega > 0, al menos
+   * un paquete). Delega la creación de IDs y la persistencia al repositorio.
+   */
   async crearGig(dto: CrearGigDto): Promise<Gig> {
     const vendedor = await this.usuarioRepo.obtenerPorId(dto.idVendedor);
     if (!vendedor) {
@@ -30,15 +36,15 @@ export class GigService {
     }
 
     for (const p of dto.paquetes) {
-      if (p.precio <= 0) {
+      if (p.precio < PRECIO_PAQUETE_MIN) {
         throw new AppError(
-          `El precio del paquete "${p.nombre}" debe ser mayor a 0`,
+          `El precio del paquete "${p.nombre}" debe ser mayor a ${PRECIO_PAQUETE_MIN}`,
           400
         );
       }
-      if (p.diasEntrega <= 0) {
+      if (p.diasEntrega < DIAS_ENTREGA_PAQUETE_MIN) {
         throw new AppError(
-          `Los días de entrega del paquete "${p.nombre}" deben ser mayor a 0`,
+          `Los días de entrega del paquete "${p.nombre}" deben ser mayor a ${DIAS_ENTREGA_PAQUETE_MIN}`,
           400
         );
       }

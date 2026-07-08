@@ -1,5 +1,6 @@
 import { EstadoPedido } from './EstadoPedido';
 import { CambioEstadoPedido } from './CambioEstadoPedido';
+import { ESTADOS_FINALES } from '../config/estado-maquina';
 import type { Gig } from './Gig';
 import type { Mensaje } from './Mensaje';
 import type { Opinion } from './Opinion';
@@ -30,12 +31,15 @@ export class Pedido {
     return this._estado;
   }
 
+  get esEstadoFinal(): boolean {
+    return ESTADOS_FINALES.includes(this._estado);
+  }
+
   actualizarEstado(nuevoEstado: EstadoPedido, quien: Usuario): void {
-    if (
-      this._estado === EstadoPedido.CANCELADO ||
-      this._estado === EstadoPedido.ENTREGADO
-    ) {
-      throw new Error('No se puede cambiar el estado de un pedido finalizado');
+    if (this.esEstadoFinal) {
+      throw new Error(
+        `No se puede cambiar el estado de un pedido en estado ${this._estado}`
+      );
     }
     this._estado = nuevoEstado;
     this.historialEstados.push(new CambioEstadoPedido(nuevoEstado, quien));

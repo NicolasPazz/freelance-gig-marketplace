@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
 import { colors, spacing, borderRadius } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
+import { crearGig } from '@/api/gig';
+import { CATEGORIAS } from '@/constants/categorias';
 
 interface PaqueteForm {
   nombre: string;
@@ -28,19 +29,6 @@ interface ErroresForm {
   descripcion?: string;
   paquetes: PaqueteErrores[];
 }
-
-interface CategoriaOption {
-  id: string;
-  nombre: string;
-}
-
-const CATEGORIAS: CategoriaOption[] = [
-  { id: 'cat-1', nombre: 'Diseño Gráfico' },
-  { id: 'cat-2', nombre: 'Programación' },
-  { id: 'cat-3', nombre: 'Marketing Digital' },
-  { id: 'cat-4', nombre: 'Redacción' },
-  { id: 'cat-5', nombre: 'Video & Animación' },
-];
 
 function validarNombre(v: string): string | undefined {
   if (!v.trim()) return 'El título es obligatorio';
@@ -196,17 +184,7 @@ export default function CrearGigScreen() {
         })),
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/gigs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-
+      await crearGig(body);
       setToast({ message: '¡Gig publicado!', variant: 'success' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';

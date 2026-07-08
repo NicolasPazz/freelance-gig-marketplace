@@ -8,39 +8,15 @@ import { Input } from '@/components/ui/Input';
 import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface Paquete {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  precio: number;
-  diasEntrega: number;
-}
-
-interface Opinion {
-  id: string;
-  cliente: { id: string; nombre: string; apellido: string };
-  detalle: string;
-  puntuacion: number;
-  fecha: string;
-}
-
-interface GigDetalle {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  puntaje: number;
-  categoria: { id: string; nombre: string };
-  paquetes: Paquete[];
-  vendedor: { id: string; nombre: string; apellido: string };
-  opiniones: Opinion[];
-}
+import { obtenerGig } from '@/api/gig';
+import { crearPedido } from '@/api/pedido';
+import type { Gig } from '@/types';
+import { REDIRECT_DELAY_MS } from '@/constants/ui';
 
 export default function GigDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { usuario } = useAuth();
-  const [gig, setGig] = useState<GigDetalle | null>(null);
+  const [gig, setGig] = useState<Gig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(
     null
@@ -56,9 +32,7 @@ export default function GigDetailScreen() {
     async function load() {
       setIsLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/api/gigs/${id}`);
-        if (!response.ok) throw new Error('Error al obtener el Gig');
-        const data: GigDetalle = await response.json();
+        const data = await obtenerGig(id);
         setGig(data);
       } catch {
         setGig(null);
@@ -71,7 +45,7 @@ export default function GigDetailScreen() {
 
   useEffect(() => {
     if (toast?.variant === 'success') {
-      const timer = setTimeout(() => router.push('/(tabs)/mis-pedidos'), 2000);
+      const timer = setTimeout(() => router.push('/(tabs)/mis-pedidos'), REDIRECT_DELAY_MS);
       return () => clearTimeout(timer);
     }
   }, [toast]);
@@ -87,22 +61,12 @@ export default function GigDetailScreen() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/pedidos`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clienteId: usuario.id,
-          gigId: id,
-          paqueteId: selectedPaqueteId,
-          requerimientos: requerimientos.trim() || undefined,
-        }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-
+      await crearPedido(
+        usuario.id,
+        id,
+        selectedPaqueteId,
+        requerimientos.trim() || undefined
+      );
       setToast({ message: 'Pedido realizado', variant: 'success' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';

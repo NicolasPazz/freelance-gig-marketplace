@@ -5,46 +5,9 @@ import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
-import type { ColorKey } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface Mensaje {
-  id: string;
-  usuario: { id: string; nombre: string; apellido: string };
-  mensaje: string;
-  enviado: string;
-}
-
-interface Pedido {
-  id: string;
-  _estado: string;
-  total: number;
-  fechaCreacion: string;
-  mensajes: Mensaje[];
-  gig: {
-    id: string;
-    nombre: string;
-    vendedor: { id: string; nombre: string; apellido: string };
-  };
-  cliente: { id: string; nombre: string; apellido: string };
-  paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
-}
-
-const MAP_ESTADO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  CONFIRMADO: 'Confirmado',
-  EN_REVISION: 'En revisión',
-  ENTREGADO: 'Entregado',
-  CANCELADO: 'Cancelado',
-};
-
-const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
-  PENDIENTE: 'warning',
-  CONFIRMADO: 'primary',
-  EN_REVISION: 'primaryLight',
-  ENTREGADO: 'success',
-  CANCELADO: 'error',
-};
+import { listarPedidosCliente, listarPedidosVendedor } from '@/api/pedido';
+import type { Pedido } from '@/types';
+import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
 
 export default function MensajesScreen() {
   const { usuario, esCliente } = useAuth();
@@ -54,12 +17,9 @@ export default function MensajesScreen() {
   const fetchPedidos = useCallback(async () => {
     setIsLoading(true);
     try {
-      const endpoint = esCliente
-        ? `${API_BASE_URL}/api/pedidos/cliente/${usuario.id}`
-        : `${API_BASE_URL}/api/pedidos/vendedor/${usuario.id}`;
-      const response = await fetch(endpoint);
-      if (!response.ok) throw new Error('Error');
-      const data: Pedido[] = await response.json();
+      const data = esCliente
+        ? await listarPedidosCliente(usuario.id)
+        : await listarPedidosVendedor(usuario.id);
       setPedidos(data);
     } catch {
       setPedidos([]);

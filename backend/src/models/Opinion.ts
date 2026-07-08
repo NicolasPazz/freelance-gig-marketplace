@@ -1,6 +1,10 @@
 import type { Gig } from './Gig';
 import type { Usuario } from './Usuario';
 
+/**
+ * Opinión que un cliente deja sobre un pedido entregado.
+ * Se persiste tanto en el Pedido como en el Gig para el cálculo del promedio.
+ */
 export class Opinion {
   public readonly fecha: Date = new Date();
 

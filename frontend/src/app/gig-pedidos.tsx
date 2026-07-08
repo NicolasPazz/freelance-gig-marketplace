@@ -8,41 +8,9 @@ import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface CambioEstadoPedido {
-  id: string;
-  estado: string;
-  quien: { id: string; nombre: string; apellido: string };
-  fecha: string;
-}
-
-interface Pedido {
-  id: string;
-  _estado: string;
-  total: number;
-  requerimientos: string;
-  fechaCreacion: string;
-  historialEstados: CambioEstadoPedido[];
-  cliente: { id: string; nombre: string; apellido: string };
-  paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
-}
-
-const MAP_ESTADO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  CONFIRMADO: 'Confirmado',
-  EN_REVISION: 'En revisión',
-  ENTREGADO: 'Entregado',
-  CANCELADO: 'Cancelado',
-};
-
-const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
-  PENDIENTE: 'warning',
-  CONFIRMADO: 'primary',
-  EN_REVISION: 'primaryLight',
-  ENTREGADO: 'success',
-  CANCELADO: 'error',
-};
+import { obtenerPedidosGig, cambiarEstado } from '@/api/pedido';
+import { EstadoPedido, type Pedido } from '@/types';
+import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
 
 function calcularDiasRestantes(
   pedido: Pedido
@@ -97,11 +65,7 @@ export default function GigPedidosScreen() {
     async function fetchPedidos() {
       setIsLoading(true);
       try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/pedidos/gig/${gigId}`
-        );
-        if (!response.ok) throw new Error('Error');
-        const data: Pedido[] = await response.json();
+        const data = await obtenerPedidosGig(gigId);
         setPedidos(data);
       } catch {
         setPedidos([]);
@@ -114,24 +78,11 @@ export default function GigPedidosScreen() {
 
   async function confirmarPedido(pedidoId: string) {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/${pedidoId}/estado`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nuevoEstado: 'CONFIRMADO',
-            usuarioId: usuario.id,
-          }),
-        }
+      const pedidoActualizado = await cambiarEstado(
+        pedidoId,
+        EstadoPedido.CONFIRMADO,
+        usuario.id
       );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-
-      const pedidoActualizado: Pedido = await response.json();
       setPedidos((prev) =>
         prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p))
       );
@@ -224,13 +175,16 @@ export default function GigPedidosScreen() {
         renderItem={renderPedido}
         contentContainerStyle={styles.listContent}
         refreshing={isLoading}
-        onRefresh={() => {
+        onRefresh={async () => {
           setIsLoading(true);
-          fetch(`${API_BASE_URL}/api/pedidos/gig/${gigId}`)
-            .then((r) => r.json())
-            .then((data: Pedido[]) => setPedidos(data))
-            .catch(() => setPedidos([]))
-            .finally(() => setIsLoading(false));
+          try {
+            const data = await obtenerPedidosGig(gigId);
+            setPedidos(data);
+          } catch {
+            setPedidos([]);
+          } finally {
+            setIsLoading(false);
+          }
         }}
         ListEmptyComponent={
           isLoading ? null : (

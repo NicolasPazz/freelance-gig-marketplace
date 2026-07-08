@@ -4,6 +4,10 @@ import { AppError } from '../errors/app-error';
 import type { GigService } from '../services/gig.service';
 import type { OrdenarPor } from '../repositories/gig.repository';
 
+/**
+ * Handlers HTTP para el recurso /api/gigs.
+ * Validan el input de entrada y delegan la lógica de negocio a GigService.
+ */
 export class GigController {
   constructor(private readonly gigService: GigService) {}
 

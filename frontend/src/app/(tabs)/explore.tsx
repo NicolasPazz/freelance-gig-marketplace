@@ -11,36 +11,16 @@ import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Input } from '@/components/ui/Input';
 import { colors, spacing, borderRadius } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface Gig {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  categoria: { id: string; nombre: string };
-  paquetes: { precio: number; diasEntrega: number }[];
-  puntaje: number;
-  fechaPublicacion: string;
-}
-
-interface CategoriaChip {
-  id: string;
-  nombre: string;
-}
+import { listarGigs } from '@/api/gig';
+import { CATEGORIAS } from '@/constants/categorias';
+import type { Gig } from '@/types';
+import { SEARCH_DEBOUNCE_MS } from '@/constants/ui';
 
 const ORDENAR_OPCIONES: { label: string; value: string }[] = [
   { label: 'Menor Precio', value: 'precio_asc' },
   { label: 'Mayor Precio', value: 'precio_desc' },
   { label: 'Mejor Puntaje', value: 'puntaje_desc' },
   { label: 'Más Recientes', value: 'fecha_desc' },
-];
-
-const CATEGORIAS: CategoriaChip[] = [
-  { id: 'cat-1', nombre: 'Diseño Gráfico' },
-  { id: 'cat-2', nombre: 'Programación' },
-  { id: 'cat-3', nombre: 'Marketing Digital' },
-  { id: 'cat-4', nombre: 'Redacción' },
-  { id: 'cat-5', nombre: 'Video & Animación' },
 ];
 
 export default function ExploreScreen() {
@@ -60,17 +40,11 @@ export default function ExploreScreen() {
     setIsLoading(true);
     const currentFetch = ++fetchIdRef.current;
     try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set('query', query.trim());
-      if (categoria) params.set('categoria', categoria);
-      if (ordenar) params.set('ordenar', ordenar);
-
-      const queryString = params.toString();
-      const url = `${API_BASE_URL}/api/gigs${queryString ? '?' + queryString : ''}`;
-
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Error al obtener Gigs');
-      const data: Gig[] = await response.json();
+      const data = await listarGigs({
+        query: query.trim() || undefined,
+        categoria: categoria ?? undefined,
+        ordenar: ordenar ?? undefined,
+      });
       if (currentFetch === fetchIdRef.current) setGigs(data);
     } catch {
       if (currentFetch === fetchIdRef.current) setGigs([]);
@@ -90,7 +64,7 @@ export default function ExploreScreen() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       doFetch(text, selectedCategory, ordenarPor);
-    }, 400);
+    }, SEARCH_DEBOUNCE_MS);
   }
 
   function toggleCategoria(id: string) {

@@ -7,6 +7,10 @@ type CustomTextProps = TextProps & {
   color?: ColorKey;
 };
 
+/**
+ * Texto con tipografía y color determinados por tokens del tema.
+ * Único componente de texto que deben usar todas las pantallas.
+ */
 export function CustomText({
   variant = 'body',
   color = 'text',

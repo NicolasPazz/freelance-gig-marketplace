@@ -16,6 +16,10 @@ type ButtonProps = PressableProps & {
   isLoading?: boolean;
 };
 
+/**
+ * Botón reutilizable con variantes visuales y estado de carga.
+ * Muestra un ActivityIndicator mientras isLoading=true y deshabilita el toque.
+ */
 export function Button({
   title,
   variant = 'primary',

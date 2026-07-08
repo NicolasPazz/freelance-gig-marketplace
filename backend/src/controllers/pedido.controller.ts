@@ -3,6 +3,10 @@ import { AppError } from '../errors/app-error';
 import { EstadoPedido } from '../models/EstadoPedido';
 import type { PedidoService } from '../services/pedido.service';
 
+/**
+ * Handlers HTTP para el recurso /api/pedidos.
+ * Valida parámetros de entrada y delega la lógica a PedidoService.
+ */
 export class PedidoController {
   constructor(private readonly pedidoService: PedidoService) {}
 

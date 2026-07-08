@@ -21,6 +21,10 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+/**
+ * Provee autenticación mock alternando entre Ana (freelancer) y Carlos (cliente).
+ * Los flags `esCliente` / `esFreelancer` simplifican el renderizado condicional.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState(USUARIOS_MOCK[1]);
 
@@ -44,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Hook para acceder al contexto de autenticación. */
 export function useAuth(): AuthContextType {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider');

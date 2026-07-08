@@ -18,61 +18,15 @@ import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface Mensaje {
-  id: string;
-  usuario: { id: string; nombre: string; apellido: string };
-  mensaje: string;
-  enviado: string;
-}
-
-interface Opinion {
-  id: string;
-  cliente: { id: string; nombre: string; apellido: string };
-  detalle: string;
-  puntuacion: number;
-  fecha: string;
-}
-
-interface Pedido {
-  id: string;
-  _estado: string;
-  total: number;
-  requerimientos: string;
-  fechaCreacion: string;
-  mensajes: Mensaje[];
-  opinion?: Opinion;
-  historialEstados: {
-    id: string;
-    estado: string;
-    quien: { id: string };
-    fecha: string;
-  }[];
-  cliente: { id: string; nombre: string; apellido: string };
-  gig: {
-    id: string;
-    nombre: string;
-    vendedor: { id: string; nombre: string; apellido: string };
-  };
-  paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
-}
-
-const MAP_ESTADO: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  CONFIRMADO: 'Confirmado',
-  EN_REVISION: 'En revisión',
-  ENTREGADO: 'Entregado',
-  CANCELADO: 'Cancelado',
-};
-
-const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
-  PENDIENTE: 'warning',
-  CONFIRMADO: 'primary',
-  EN_REVISION: 'primaryLight',
-  ENTREGADO: 'success',
-  CANCELADO: 'error',
-};
+import {
+  listarPedidosCliente,
+  listarPedidosVendedor,
+  enviarMensaje,
+  cambiarEstado,
+  evaluarPedido,
+} from '@/api/pedido';
+import { EstadoPedido, type Pedido, type Mensaje } from '@/types';
+import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -95,22 +49,13 @@ export default function ChatScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const endpoint = `${API_BASE_URL}/api/pedidos/cliente/${usuario.id}`;
-        const response = await fetch(endpoint);
-        if (!response.ok) throw new Error('Error');
-        const data: Pedido[] = await response.json();
+        const data = await listarPedidosCliente(usuario.id);
         const encontrado = data.find((p) => p.id === id);
         if (encontrado) {
           setPedido(encontrado);
         } else {
-          const vendedorEndpoint = `${API_BASE_URL}/api/pedidos/vendedor/${usuario.id}`;
-          const vendedorRes = await fetch(vendedorEndpoint);
-          if (vendedorRes.ok) {
-            const vendedorData: Pedido[] = await vendedorRes.json();
-            setPedido(vendedorData.find((p) => p.id === id) ?? null);
-          } else {
-            setPedido(null);
-          }
+          const vendedorData = await listarPedidosVendedor(usuario.id);
+          setPedido(vendedorData.find((p) => p.id === id) ?? null);
         }
       } catch {
         setPedido(null);
@@ -128,19 +73,11 @@ export default function ChatScreen() {
     if (!texto.trim() || !pedido) return;
     setEnviando(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/${pedido.id}/mensajes`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ usuarioId: usuario.id, texto: texto.trim() }),
-        }
+      const actualizado = await enviarMensaje(
+        pedido.id,
+        usuario.id,
+        texto.trim()
       );
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-      const actualizado: Pedido = await response.json();
       setPedido(actualizado);
       setTexto('');
     } catch (err) {
@@ -151,26 +88,15 @@ export default function ChatScreen() {
     }
   }
 
-  async function cambiarEstado(nuevoEstado: string) {
+  async function handleCambiarEstado(nuevoEstado: string) {
     if (!pedido) return;
     setAccionando(nuevoEstado);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/${pedido.id}/estado`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nuevoEstado,
-            usuarioId: usuario.id,
-          }),
-        }
+      const actualizado = await cambiarEstado(
+        pedido.id,
+        nuevoEstado as unknown as EstadoPedido,
+        usuario.id
       );
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-      const actualizado: Pedido = await response.json();
       setPedido(actualizado);
       setToast({
         message: `Pedido ${MAP_ESTADO[nuevoEstado] || nuevoEstado}`,
@@ -193,7 +119,7 @@ export default function ChatScreen() {
         {
           text: 'Sí, cancelar',
           style: 'destructive',
-          onPress: () => cambiarEstado('CANCELADO'),
+          onPress: () => handleCambiarEstado('CANCELADO'),
         },
       ]
     );
@@ -209,23 +135,12 @@ export default function ChatScreen() {
     if (!pedido || puntuacion < 1 || puntuacion > 5 || !detalle.trim()) return;
     setEnviandoEval(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/pedidos/${pedido.id}/evaluar`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            usuarioId: usuario.id,
-            puntuacion,
-            detalle: detalle.trim(),
-          }),
-        }
+      const actualizado = await evaluarPedido(
+        pedido.id,
+        usuario.id,
+        puntuacion,
+        detalle.trim()
       );
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Error ${response.status}`);
-      }
-      const actualizado: Pedido = await response.json();
       setPedido(actualizado);
       setModalEvaluar(false);
       setToast({ message: 'Reseña enviada', variant: 'success' });
@@ -247,7 +162,7 @@ export default function ChatScreen() {
           <View style={styles.accionesRow}>
             <Button
               title="Confirmar Pedido"
-              onPress={() => cambiarEstado('CONFIRMADO')}
+              onPress={() => handleCambiarEstado('CONFIRMADO')}
               isLoading={accionando === 'CONFIRMADO'}
               style={styles.accionBoton}
             />
@@ -266,7 +181,7 @@ export default function ChatScreen() {
           <View style={styles.accionesRow}>
             <Button
               title="Entregar Trabajo"
-              onPress={() => cambiarEstado('ENTREGADO')}
+              onPress={() => handleCambiarEstado('ENTREGADO')}
               isLoading={accionando === 'ENTREGADO'}
               style={styles.accionBoton}
             />
@@ -296,7 +211,7 @@ export default function ChatScreen() {
             <Button
               title="Solicitar Revisión"
               variant="outline"
-              onPress={() => cambiarEstado('EN_REVISION')}
+              onPress={() => handleCambiarEstado('EN_REVISION')}
               isLoading={accionando === 'EN_REVISION'}
               style={styles.accionBoton}
             />

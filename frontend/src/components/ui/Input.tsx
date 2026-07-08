@@ -7,6 +7,7 @@ type InputProps = TextInputProps & {
   error?: string;
 };
 
+/** Input con label opcional y mensaje de error. Usa tokens de diseño del tema. */
 export function Input({ label, error, style, ...rest }: InputProps) {
   return (
     <View style={styles.container}>

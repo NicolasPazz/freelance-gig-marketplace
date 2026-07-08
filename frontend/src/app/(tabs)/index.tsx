@@ -6,16 +6,9 @@ import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
-import { API_BASE_URL } from '@/api/config';
-
-interface Gig {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  categoria: { id: string; nombre: string };
-  paquetes: { precio: number; diasEntrega: number }[];
-  puntaje: number;
-}
+import { listarGigs } from '@/api/gig';
+import { contarPendientesVendedor } from '@/api/pedido';
+import type { Gig } from '@/types';
 
 export default function HomeScreen() {
   const { esFreelancer, usuario } = useAuth();
@@ -28,17 +21,10 @@ export default function HomeScreen() {
   const fetchMisGigs = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [gigsRes, conteoRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/gigs?vendedor=${usuario.id}`),
-        fetch(`${API_BASE_URL}/api/pedidos/pendientes/vendedor/${usuario.id}`),
+      const [gigsData, conteoData] = await Promise.all([
+        listarGigs({ vendedor: usuario.id }),
+        contarPendientesVendedor(usuario.id),
       ]);
-
-      if (!gigsRes.ok) throw new Error('Error');
-
-      const gigsData: Gig[] = await gigsRes.json();
-      const conteoData: { gigId: string; pendientes: number }[] = conteoRes.ok
-        ? await conteoRes.json()
-        : [];
 
       const map: Record<string, number> = {};
       for (const item of conteoData) {

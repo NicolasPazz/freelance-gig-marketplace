@@ -4,6 +4,13 @@ import { Mensaje } from '../models/Mensaje';
 import { Opinion } from '../models/Opinion';
 import { EstadoPedido } from '../models/EstadoPedido';
 import { AppError } from '../errors/app-error';
+import {
+  PUNTUACION_MIN,
+  PUNTUACION_MAX,
+  MENSAJE_TEXTO_MIN_LENGTH,
+  OPINION_DETALLE_MIN_LENGTH,
+} from '../config';
+import { ESTADOS_ACTIVOS } from '../config/estado-maquina';
 import type { PedidoRepository } from '../repositories/pedido.repository';
 import type { GigRepository } from '../repositories/gig.repository';
 import type { UsuarioRepository } from '../repositories/usuario.repository';
@@ -15,6 +22,9 @@ export class PedidoService {
     private readonly usuarioRepo: UsuarioRepository
   ) {}
 
+  /**
+   * Crea un nuevo pedido validando que cliente, gig y paquete existan.
+   */
   async crearPedido(
     clienteId: string,
     gigId: string,
@@ -64,29 +74,37 @@ export class PedidoService {
     return this.pedidoRepo.obtenerPedidosPorGig(gigId);
   }
 
+  /**
+   * Agrupa pedidos activos (PENDIENTE + CONFIRMADO) de un vendedor por Gig,
+   * para mostrar contadores en la pantalla de "Mis Gigs".
+   */
   async contarPendientesDeVendedor(
     vendedorId: string
   ): Promise<{ gigId: string; pendientes: number }[]> {
     const pedidos = await this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
-    const agrupado: Record<string, { gigId: string; pendientes: number }> = {};
+    const agrupado = new Map<string, number>();
 
     for (const p of pedidos) {
-      if (p.estado === 'PENDIENTE' || p.estado === 'CONFIRMADO') {
-        const gigId = p.gig.id;
-        if (!agrupado[gigId]) {
-          agrupado[gigId] = { gigId, pendientes: 0 };
-        }
-        agrupado[gigId].pendientes++;
+      const esActivo = ESTADOS_ACTIVOS.includes(p.estado);
+      if (esActivo) {
+        agrupado.set(p.gig.id, (agrupado.get(p.gig.id) ?? 0) + 1);
       }
     }
 
-    return Object.values(agrupado);
+    return Array.from(agrupado, ([gigId, pendientes]) => ({
+      gigId,
+      pendientes,
+    }));
   }
 
   async obtenerPedidosDeVendedor(vendedorId: string): Promise<Pedido[]> {
     return this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
   }
 
+  /**
+   * Agrega un mensaje a un pedido. Solo el cliente o el vendedor pueden
+   * enviar mensajes en ese hilo.
+   */
   async enviarMensaje(
     pedidoId: string,
     usuarioId: string,
@@ -97,7 +115,7 @@ export class PedidoService {
       throw new AppError('El pedido no existe', 404);
     }
 
-    if (!texto || texto.trim().length === 0) {
+    if (!texto || texto.trim().length < MENSAJE_TEXTO_MIN_LENGTH) {
       throw new AppError('El mensaje no puede estar vacío', 400);
     }
 
@@ -121,6 +139,11 @@ export class PedidoService {
     return this.pedidoRepo.actualizar(pedido);
   }
 
+  /**
+   * Evalúa un pedido entregado. Solo el cliente puede hacerlo, una única vez
+   * por pedido. La opinión se persiste tanto en el pedido como en el gig
+   * (para calcular el promedio de puntaje).
+   */
   async evaluarPedido(
     pedidoId: string,
     usuarioId: string,
@@ -144,14 +167,18 @@ export class PedidoService {
       throw new AppError('Este pedido ya fue evaluado.', 400);
     }
 
-    if (!Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+    if (
+      !Number.isInteger(puntuacion) ||
+      puntuacion < PUNTUACION_MIN ||
+      puntuacion > PUNTUACION_MAX
+    ) {
       throw new AppError(
-        'La puntuación debe ser un número entero entre 1 y 5.',
+        `La puntuación debe ser un número entero entre ${PUNTUACION_MIN} y ${PUNTUACION_MAX}.`,
         400
       );
     }
 
-    if (!detalle || detalle.trim().length === 0) {
+    if (!detalle || detalle.trim().length < OPINION_DETALLE_MIN_LENGTH) {
       throw new AppError('El detalle de la opinión no puede estar vacío.', 400);
     }
 
@@ -172,6 +199,12 @@ export class PedidoService {
     return pedido;
   }
 
+  /**
+   * Cambia el estado de un pedido. La validación de la máquina de estados
+   * (transiciones permitidas, estados finales) se delega al modelo Pedido.
+   * El servicio solo verifica autorización (pertenencia) y el guard
+   * específico de cancelación sobre estado ENTREGADO.
+   */
   async cambiarEstadoPedido(
     pedidoId: string,
     nuevoEstado: EstadoPedido,
@@ -194,16 +227,14 @@ export class PedidoService {
       throw new AppError('No tienes permisos para modificar este pedido.', 403);
     }
 
-    if (nuevoEstado === EstadoPedido.CANCELADO) {
-      if (pedido.estado === EstadoPedido.ENTREGADO) {
-        throw new AppError(
-          'No se puede cancelar un pedido que ya ha sido entregado.',
-          400
-        );
-      }
-      if (pedido.estado === EstadoPedido.CANCELADO) {
-        throw new AppError('El pedido ya está cancelado.', 400);
-      }
+    if (
+      nuevoEstado === EstadoPedido.CANCELADO &&
+      pedido.estado === EstadoPedido.ENTREGADO
+    ) {
+      throw new AppError(
+        'No se puede cancelar un pedido que ya ha sido entregado.',
+        400
+      );
     }
 
     pedido.actualizarEstado(nuevoEstado, usuario);

@@ -6,6 +6,7 @@ type ScreenWrapperProps = ViewProps & {
   withPadding?: boolean;
 };
 
+/** Wrapper base de pantalla con SafeAreaView y padding horizontal opcional. */
 export function ScreenWrapper({
   withPadding = true,
   style,
