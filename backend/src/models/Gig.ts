@@ -4,6 +4,8 @@ import type { Usuario } from './Usuario';
 
 export class Gig {
   public multimedia: string[] = [];
+  public puntaje: number = 0;
+  public fechaPublicacion: Date = new Date();
 
   constructor(
     public readonly id: string,

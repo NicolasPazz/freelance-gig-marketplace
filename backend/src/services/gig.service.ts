@@ -3,7 +3,7 @@ import { Gig } from '../models/Gig';
 import { Paquete } from '../models/Paquete';
 import type { CrearGigDto } from '../dtos/crear-gig.dto';
 import { AppError } from '../errors/app-error';
-import type { GigRepository } from '../repositories/gig.repository';
+import type { GigRepository, OrdenarPor } from '../repositories/gig.repository';
 import type { CategoriaRepository } from '../repositories/categoria.repository';
 import type { UsuarioRepository } from '../repositories/usuario.repository';
 
@@ -83,7 +83,7 @@ export class GigService {
     return this.gigRepo.obtenerTodos();
   }
 
-  async buscarGigs(query?: string, idCategoria?: string): Promise<Gig[]> {
-    return this.gigRepo.buscar(query, idCategoria);
+  async buscarGigs(query?: string, idCategoria?: string, ordenarPor?: OrdenarPor): Promise<Gig[]> {
+    return this.gigRepo.buscar(query, idCategoria, ordenarPor);
   }
 }

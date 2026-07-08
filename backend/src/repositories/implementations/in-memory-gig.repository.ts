@@ -1,5 +1,5 @@
 import { Gig } from '../../models/Gig';
-import type { GigRepository } from '../gig.repository';
+import type { GigRepository, OrdenarPor } from '../gig.repository';
 
 export class InMemoryGigRepository implements GigRepository {
   private gigs: Gig[] = [];
@@ -17,7 +17,7 @@ export class InMemoryGigRepository implements GigRepository {
     return [...this.gigs];
   }
 
-  async buscar(query?: string, idCategoria?: string): Promise<Gig[]> {
+  async buscar(query?: string, idCategoria?: string, ordenarPor?: OrdenarPor): Promise<Gig[]> {
     let resultados = [...this.gigs];
 
     if (idCategoria) {
@@ -31,6 +31,29 @@ export class InMemoryGigRepository implements GigRepository {
           g.nombre.toLowerCase().includes(lower) ||
           g.descripcion.toLowerCase().includes(lower)
       );
+    }
+
+    if (ordenarPor) {
+      resultados.sort((a, b) => {
+        switch (ordenarPor) {
+          case 'precio_asc': {
+            const precioA = Math.min(...a.paquetes.map((p) => p.precio));
+            const precioB = Math.min(...b.paquetes.map((p) => p.precio));
+            return precioA - precioB;
+          }
+          case 'precio_desc': {
+            const precioA = Math.min(...a.paquetes.map((p) => p.precio));
+            const precioB = Math.min(...b.paquetes.map((p) => p.precio));
+            return precioB - precioA;
+          }
+          case 'puntaje_desc':
+            return b.puntaje - a.puntaje;
+          case 'fecha_desc':
+            return b.fechaPublicacion.getTime() - a.fechaPublicacion.getTime();
+          default:
+            return 0;
+        }
+      });
     }
 
     return resultados;

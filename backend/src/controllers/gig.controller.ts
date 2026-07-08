@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { CrearGigDto } from '../dtos/crear-gig.dto';
 import { AppError } from '../errors/app-error';
 import type { GigService } from '../services/gig.service';
+import type { OrdenarPor } from '../repositories/gig.repository';
 
 export class GigController {
   constructor(private readonly gigService: GigService) {}
@@ -95,8 +96,12 @@ export class GigController {
         typeof req.query.categoria === 'string'
           ? req.query.categoria
           : undefined;
+      const ordenarPor =
+        typeof req.query.ordenar === 'string'
+          ? (req.query.ordenar as OrdenarPor)
+          : undefined;
 
-      const gigs = await this.gigService.buscarGigs(query, idCategoria);
+      const gigs = await this.gigService.buscarGigs(query, idCategoria, ordenarPor);
       res.json(gigs);
     } catch (error) {
       next(error);

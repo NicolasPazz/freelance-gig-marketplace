@@ -19,12 +19,21 @@ interface Gig {
   descripcion: string;
   categoria: { id: string; nombre: string };
   paquetes: { precio: number; diasEntrega: number }[];
+  puntaje: number;
+  fechaPublicacion: string;
 }
 
 interface CategoriaChip {
   id: string;
   nombre: string;
 }
+
+const ORDENAR_OPCIONES: { label: string; value: string }[] = [
+  { label: 'Menor Precio', value: 'precio_asc' },
+  { label: 'Mayor Precio', value: 'precio_desc' },
+  { label: 'Mejor Puntaje', value: 'puntaje_desc' },
+  { label: 'Más Recientes', value: 'fecha_desc' },
+];
 
 const CATEGORIAS: CategoriaChip[] = [
   { id: 'cat-1', nombre: 'Diseño Gráfico' },
@@ -37,18 +46,20 @@ const CATEGORIAS: CategoriaChip[] = [
 export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [ordenarPor, setOrdenarPor] = useState<string | null>(null);
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchIdRef = useRef(0);
 
-  async function doFetch(query: string, categoria: string | null) {
+  async function doFetch(query: string, categoria: string | null, ordenar: string | null) {
     setIsLoading(true);
     const currentFetch = ++fetchIdRef.current;
     try {
       const params = new URLSearchParams();
       if (query.trim()) params.set('query', query.trim());
       if (categoria) params.set('categoria', categoria);
+      if (ordenar) params.set('ordenar', ordenar);
 
       const queryString = params.toString();
       const url = `${API_BASE_URL}/api/gigs${queryString ? '?' + queryString : ''}`;
@@ -66,22 +77,28 @@ export default function ExploreScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      doFetch(searchQuery, selectedCategory);
-    }, [searchQuery, selectedCategory])
+      doFetch(searchQuery, selectedCategory, ordenarPor);
+    }, [searchQuery, selectedCategory, ordenarPor])
   );
 
   function handleSearchChange(text: string) {
     setSearchQuery(text);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      doFetch(text, selectedCategory);
+      doFetch(text, selectedCategory, ordenarPor);
     }, 400);
   }
 
   function toggleCategoria(id: string) {
     const next = selectedCategory === id ? null : id;
     setSelectedCategory(next);
-    doFetch(searchQuery, next);
+    doFetch(searchQuery, next, ordenarPor);
+  }
+
+  function toggleOrdenar(value: string) {
+    const next = ordenarPor === value ? null : value;
+    setOrdenarPor(next);
+    doFetch(searchQuery, selectedCategory, next);
   }
 
   function precioMinimo(paquetes: { precio: number }[]): number {
@@ -128,39 +145,77 @@ export default function ExploreScreen() {
             Desde ${precioMinimo(item.paquetes)}
           </CustomText>
         </View>
+
+        <View style={styles.gigMeta}>
+          <CustomText variant="caption" color="textSecondary">
+            {item.puntaje > 0
+              ? `\u2B50 ${item.puntaje.toFixed(1)}`
+              : 'Sin calificaciones'}
+          </CustomText>
+        </View>
       </Pressable>
     );
   }
 
-  function renderCategorias() {
-    if (categoriasVisibles.length === 0) return null;
+  function renderFiltros() {
     return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoriasContainer}
-      >
-        {categoriasVisibles.map((cat) => {
-          const seleccionada = selectedCategory === cat.id;
-          return (
-            <Pressable
-              key={cat.id}
-              onPress={() => toggleCategoria(cat.id)}
-              style={[
-                styles.chip,
-                seleccionada ? styles.chipSelected : styles.chipInactive,
-              ]}
-            >
-              <CustomText
-                variant="caption"
-                color={seleccionada ? 'white' : 'textSecondary'}
+      <>
+        {categoriasVisibles.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsContainer}
+          >
+            {categoriasVisibles.map((cat) => {
+              const seleccionada = selectedCategory === cat.id;
+              return (
+                <Pressable
+                  key={cat.id}
+                  onPress={() => toggleCategoria(cat.id)}
+                  style={[
+                    styles.chip,
+                    seleccionada ? styles.chipSelected : styles.chipInactive,
+                  ]}
+                >
+                  <CustomText
+                    variant="caption"
+                    color={seleccionada ? 'white' : 'textSecondary'}
+                  >
+                    {cat.nombre}
+                  </CustomText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}
+        >
+          {ORDENAR_OPCIONES.map((op) => {
+            const seleccionada = ordenarPor === op.value;
+            return (
+              <Pressable
+                key={op.value}
+                onPress={() => toggleOrdenar(op.value)}
+                style={[
+                  styles.chip,
+                  seleccionada ? styles.chipSelected : styles.chipInactive,
+                ]}
               >
-                {cat.nombre}
-              </CustomText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                <CustomText
+                  variant="caption"
+                  color={seleccionada ? 'white' : 'textSecondary'}
+                >
+                  {op.label}
+                </CustomText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </>
     );
   }
 
@@ -202,11 +257,11 @@ export default function ExploreScreen() {
         data={gigs}
         keyExtractor={(item) => item.id}
         renderItem={renderGig}
-        ListHeaderComponent={renderCategorias}
+        ListHeaderComponent={renderFiltros}
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        onRefresh={() => doFetch(searchQuery, selectedCategory)}
+        onRefresh={() => doFetch(searchQuery, selectedCategory, ordenarPor)}
         refreshing={isLoading}
         keyboardShouldPersistTaps="handled"
       />
@@ -225,7 +280,7 @@ const styles = StyleSheet.create({
   title: {
     marginTop: spacing.sm,
   },
-  categoriasContainer: {
+  chipsContainer: {
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -268,6 +323,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,
+  },
+  gigMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   emptyState: {
     alignItems: 'center',
