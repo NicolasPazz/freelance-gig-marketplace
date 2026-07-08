@@ -1,20 +1,29 @@
 import { useState, useCallback } from 'react';
-import { FlatList, StyleSheet, View, Pressable } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
+import type { ColorKey } from '@/theme';
 import { API_BASE_URL } from '@/api/config';
+
+interface CambioEstadoPedido {
+  id: string;
+  estado: string;
+  quien: { id: string; nombre: string; apellido: string };
+  fecha: string;
+}
 
 interface Pedido {
   id: string;
-  estado: string;
+  _estado: string;
   total: number;
   requerimientos: string;
   fechaCreacion: string;
+  historialEstados: CambioEstadoPedido[];
   gig: { id: string; nombre: string };
-  paquete: { id: string; nombre: string; precio: number };
+  paquete: { id: string; nombre: string; precio: number; diasEntrega: number };
 }
 
 const MAP_ESTADO: Record<string, string> = {
@@ -25,13 +34,49 @@ const MAP_ESTADO: Record<string, string> = {
   CANCELADO: 'Cancelado',
 };
 
-const MAP_ESTADO_COLOR: Record<string, keyof typeof colors> = {
+const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
   PENDIENTE: 'warning',
   CONFIRMADO: 'primary',
-  EN_REVISION: 'primary',
+  EN_REVISION: 'primaryLight',
   ENTREGADO: 'success',
   CANCELADO: 'error',
 };
+
+function calcularDiasRestantes(
+  pedido: Pedido
+): { texto: string; color: ColorKey } | null {
+  if (pedido._estado !== 'CONFIRMADO') return null;
+
+  const cambio = pedido.historialEstados?.find(
+    (h) => h.estado === 'CONFIRMADO'
+  );
+  if (!cambio) return null;
+
+  const fechaConfirmacion = new Date(cambio.fecha);
+  const fechaEntrega = new Date(fechaConfirmacion);
+  fechaEntrega.setDate(fechaEntrega.getDate() + pedido.paquete.diasEntrega);
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  fechaEntrega.setHours(0, 0, 0, 0);
+
+  const diffMs = fechaEntrega.getTime() - hoy.getTime();
+  const diffDias = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDias > 0)
+    return {
+      texto: `Entrega estimada en ${diffDias} día${diffDias > 1 ? 's' : ''}`,
+      color: 'primary',
+    };
+  if (diffDias === 0)
+    return { texto: 'Entrega para hoy', color: 'warning' };
+  return {
+    texto: `Atrasado por ${Math.abs(diffDias)} día${
+      Math.abs(diffDias) > 1 ? 's' : ''
+    }`,
+    color: 'error',
+  };
+}
 
 export default function MisPedidosScreen() {
   const { usuario } = useAuth();
@@ -42,7 +87,7 @@ export default function MisPedidosScreen() {
     setIsLoading(true);
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/pedidos?clienteId=${usuario.id}`
+        `${API_BASE_URL}/api/pedidos/cliente/${usuario.id}`
       );
       if (!response.ok) throw new Error('Error');
       const data: Pedido[] = await response.json();
@@ -61,8 +106,10 @@ export default function MisPedidosScreen() {
   );
 
   function renderPedido({ item }: { item: Pedido }) {
+    const infoEntrega = calcularDiasRestantes(item);
+
     return (
-      <Pressable style={styles.card}>
+      <View style={styles.card}>
         <View style={styles.cardHeader}>
           <CustomText variant="h3" numberOfLines={1} style={styles.gigName}>
             {item.gig.nombre}
@@ -70,14 +117,17 @@ export default function MisPedidosScreen() {
           <View
             style={[
               styles.estadoBadge,
-              { backgroundColor: colors[MAP_ESTADO_COLOR[item.estado] || 'secondary'] + '20' },
+              {
+                backgroundColor:
+                  colors[MAP_ESTADO_COLOR[item._estado] || 'secondary'] + '20',
+              },
             ]}
           >
             <CustomText
               variant="caption"
-              color={MAP_ESTADO_COLOR[item.estado] || 'textSecondary'}
+              color={MAP_ESTADO_COLOR[item._estado] || 'textSecondary'}
             >
-              {MAP_ESTADO[item.estado] || item.estado}
+              {MAP_ESTADO[item._estado] || item._estado}
             </CustomText>
           </View>
         </View>
@@ -95,7 +145,17 @@ export default function MisPedidosScreen() {
             {item.requerimientos}
           </CustomText>
         ) : null}
-      </Pressable>
+
+        {infoEntrega ? (
+          <CustomText
+            variant="caption"
+            color={infoEntrega.color}
+            style={styles.entregaText}
+          >
+            {infoEntrega.texto}
+          </CustomText>
+        ) : null}
+      </View>
     );
   }
 
@@ -156,6 +216,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,
+  },
+  entregaText: {
+    marginTop: spacing.xs,
   },
   emptyState: {
     alignItems: 'center',

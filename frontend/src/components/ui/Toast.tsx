@@ -40,7 +40,7 @@ export function Toast({
         variant === 'error' ? styles.toastError : styles.toastSuccess,
       ]}
     >
-      <CustomText variant="bodyBold" color="white">
+      <CustomText variant="bodyBold" color={variant === 'error' ? 'error' : 'text'}>
         {message}
       </CustomText>
     </View>
@@ -57,17 +57,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: borderRadius.md,
     alignItems: 'center',
+    opacity: 0.95,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.15,
     shadowRadius: 4,
     elevation: 6,
     zIndex: 999,
   },
   toastSuccess: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.successLight,
   },
   toastError: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.errorLight,
   },
 });
