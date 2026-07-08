@@ -20,18 +20,37 @@ interface Gig {
 export default function HomeScreen() {
   const { esFreelancer, usuario } = useAuth();
   const [gigs, setGigs] = useState<Gig[]>([]);
+  const [pendientesMap, setPendientesMap] = useState<Record<string, number>>(
+    {}
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   async function fetchMisGigs() {
     setIsLoading(true);
     try {
-      const url = `${API_BASE_URL}/api/gigs?vendedor=${usuario.id}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Error');
-      const data: Gig[] = await response.json();
-      setGigs(data);
+      const [gigsRes, conteoRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/gigs?vendedor=${usuario.id}`),
+        fetch(
+          `${API_BASE_URL}/api/pedidos/pendientes/vendedor/${usuario.id}`
+        ),
+      ]);
+
+      if (!gigsRes.ok) throw new Error('Error');
+
+      const gigsData: Gig[] = await gigsRes.json();
+      const conteoData: { gigId: string; pendientes: number }[] =
+        conteoRes.ok ? await conteoRes.json() : [];
+
+      const map: Record<string, number> = {};
+      for (const item of conteoData) {
+        map[item.gigId] = item.pendientes;
+      }
+
+      setGigs(gigsData);
+      setPendientesMap(map);
     } catch {
       setGigs([]);
+      setPendientesMap({});
     } finally {
       setIsLoading(false);
     }
@@ -48,6 +67,8 @@ export default function HomeScreen() {
   }
 
   function renderGig({ item }: { item: Gig }) {
+    const pendientes = pendientesMap[item.id] ?? 0;
+
     return (
       <Pressable
         onPress={() =>
@@ -82,6 +103,14 @@ export default function HomeScreen() {
             Desde ${precioMinimo(item.paquetes)}
           </CustomText>
         </View>
+        {pendientes > 0 ? (
+          <View style={styles.pendientesBadge}>
+            <CustomText variant="small" color="white">
+              {pendientes} pedido{pendientes > 1 ? 's' : ''} pendiente
+              {pendientes > 1 ? 's' : ''}
+            </CustomText>
+          </View>
+        ) : null}
       </Pressable>
     );
   }
@@ -210,5 +239,13 @@ const styles = StyleSheet.create({
   },
   emptyButton: {
     marginTop: spacing.sm,
+  },
+  pendientesBadge: {
+    backgroundColor: colors.warning,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    marginTop: spacing.xs,
   },
 });

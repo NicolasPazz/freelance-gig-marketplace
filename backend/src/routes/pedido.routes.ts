@@ -10,6 +10,10 @@ export function crearPedidoRouter(
   router.get('/', pedidoController.listarPedidosPorCliente);
   router.get('/cliente/:clienteId', pedidoController.listarPedidosPorClienteParams);
   router.get('/gig/:gigId', pedidoController.obtenerPedidosPorGig);
+  router.get(
+    '/pendientes/vendedor/:vendedorId',
+    pedidoController.contarPendientesVendedor
+  );
   router.patch('/:id/estado', pedidoController.cambiarEstadoPedido);
 
   return router;

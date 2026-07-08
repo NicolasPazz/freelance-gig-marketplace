@@ -5,5 +5,6 @@ export interface PedidoRepository {
   obtenerPorId(id: string): Promise<Pedido | null>;
   obtenerPorCliente(clienteId: string): Promise<Pedido[]>;
   obtenerPedidosPorGig(gigId: string): Promise<Pedido[]>;
+  obtenerPedidosPorVendedor(vendedorId: string): Promise<Pedido[]>;
   actualizar(pedido: Pedido): Promise<Pedido>;
 }

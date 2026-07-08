@@ -65,6 +65,28 @@ export class PedidoService {
     return this.pedidoRepo.obtenerPedidosPorGig(gigId);
   }
 
+  async contarPendientesDeVendedor(
+    vendedorId: string
+  ): Promise<{ gigId: string; pendientes: number }[]> {
+    const pedidos = await this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
+    const agrupado: Record<string, { gigId: string; pendientes: number }> = {};
+
+    for (const p of pedidos) {
+      if (
+        p.estado === 'PENDIENTE' ||
+        p.estado === 'CONFIRMADO'
+      ) {
+        const gigId = p.gig.id;
+        if (!agrupado[gigId]) {
+          agrupado[gigId] = { gigId, pendientes: 0 };
+        }
+        agrupado[gigId].pendientes++;
+      }
+    }
+
+    return Object.values(agrupado);
+  }
+
   async cambiarEstadoPedido(
     pedidoId: string,
     nuevoEstado: EstadoPedido,

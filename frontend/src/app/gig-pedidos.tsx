@@ -4,6 +4,8 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
+import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
 import { API_BASE_URL } from '@/api/config';
@@ -83,8 +85,13 @@ export default function GigPedidosScreen() {
     gigId: string;
     nombre: string;
   }>();
+  const { usuario } = useAuth();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
   useEffect(() => {
     async function fetchPedidos() {
@@ -104,6 +111,37 @@ export default function GigPedidosScreen() {
     }
     fetchPedidos();
   }, [gigId]);
+
+  async function confirmarPedido(pedidoId: string) {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/pedidos/${pedidoId}/estado`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nuevoEstado: 'CONFIRMADO',
+            usuarioId: usuario.id,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Error ${response.status}`);
+      }
+
+      const pedidoActualizado: Pedido = await response.json();
+      setPedidos((prev) =>
+        prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p))
+      );
+      setToast({ message: 'Pedido confirmado', variant: 'success' });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Error desconocido';
+      setToast({ message, variant: 'error' });
+    }
+  }
 
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
@@ -153,6 +191,14 @@ export default function GigPedidosScreen() {
             {infoEntrega.texto}
           </CustomText>
         ) : null}
+
+        {item._estado === 'PENDIENTE' ? (
+          <Button
+            title="Confirmar Pedido"
+            onPress={() => confirmarPedido(item.id)}
+            style={styles.confirmButton}
+          />
+        ) : null}
       </View>
     );
   }
@@ -196,6 +242,12 @@ export default function GigPedidosScreen() {
             </View>
           )
         }
+      />
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
       />
     </ScreenWrapper>
   );
@@ -245,6 +297,9 @@ const styles = StyleSheet.create({
   },
   entregaText: {
     marginTop: spacing.xs,
+  },
+  confirmButton: {
+    marginTop: spacing.sm,
   },
   emptyState: {
     alignItems: 'center',

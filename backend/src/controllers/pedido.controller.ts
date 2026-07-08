@@ -82,6 +82,26 @@ export class PedidoController {
     }
   };
 
+  contarPendientesVendedor = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const vendedorId = req.params.vendedorId as string;
+
+      if (!vendedorId) {
+        throw new AppError('El ID del vendedor es obligatorio', 400);
+      }
+
+      const conteo =
+        await this.pedidoService.contarPendientesDeVendedor(vendedorId);
+      res.json(conteo);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   obtenerPedidosPorGig = async (
     req: Request,
     res: Response,
