@@ -1,9 +1,4 @@
-import {
-  View,
-  TextInput,
-  StyleSheet,
-  type TextInputProps,
-} from 'react-native';
+import { View, TextInput, StyleSheet, type TextInputProps } from 'react-native';
 import { colors, spacing, borderRadius, typography } from '@/theme';
 import { CustomText } from './CustomText';
 
@@ -12,25 +7,20 @@ type InputProps = TextInputProps & {
   error?: string;
 };
 
-export function Input({
-  label,
-  error,
-  style,
-  ...rest
-}: InputProps) {
+export function Input({ label, error, style, ...rest }: InputProps) {
   return (
     <View style={styles.container}>
       {label && (
-        <CustomText variant="caption" color="textSecondary" style={styles.label}>
+        <CustomText
+          variant="caption"
+          color="textSecondary"
+          style={styles.label}
+        >
           {label}
         </CustomText>
       )}
       <TextInput
-        style={[
-          styles.input,
-          error ? styles.inputError : undefined,
-          style,
-        ]}
+        style={[styles.input, error ? styles.inputError : undefined, style]}
         placeholderTextColor={colors.textTertiary}
         {...rest}
       />

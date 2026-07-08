@@ -89,7 +89,8 @@ export class GigController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const query = typeof req.query.query === 'string' ? req.query.query : undefined;
+      const query =
+        typeof req.query.query === 'string' ? req.query.query : undefined;
       const idCategoria =
         typeof req.query.categoria === 'string'
           ? req.query.categoria

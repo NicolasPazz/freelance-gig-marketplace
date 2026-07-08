@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { FlatList, ScrollView, StyleSheet, View, Pressable } from 'react-native';
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  View,
+  Pressable,
+} from 'react-native';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Input } from '@/components/ui/Input';
@@ -29,9 +35,7 @@ const CATEGORIAS: CategoriaChip[] = [
 
 export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(
-    null,
-  );
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);

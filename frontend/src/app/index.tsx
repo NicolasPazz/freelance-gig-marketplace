@@ -13,7 +13,11 @@ export default function HomeScreen() {
           <CustomText variant="h1" style={styles.title}>
             ai-do-it
           </CustomText>
-          <CustomText variant="body" color="textSecondary" style={styles.subtitle}>
+          <CustomText
+            variant="body"
+            color="textSecondary"
+            style={styles.subtitle}
+          >
             Conecta con freelancers y ofrece tus servicios
           </CustomText>
         </View>

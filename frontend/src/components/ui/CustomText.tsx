@@ -15,11 +15,7 @@ export function CustomText({
 }: CustomTextProps) {
   return (
     <Text
-      style={[
-        { color: colors[color] },
-        typography[variant],
-        style,
-      ]}
+      style={[{ color: colors[color] }, typography[variant], style]}
       {...rest}
     />
   );

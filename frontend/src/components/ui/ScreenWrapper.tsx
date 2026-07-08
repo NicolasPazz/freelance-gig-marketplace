@@ -13,11 +13,7 @@ export function ScreenWrapper({
 }: ScreenWrapperProps) {
   return (
     <SafeAreaView
-      style={[
-        styles.screen,
-        withPadding ? styles.padding : undefined,
-        style,
-      ]}
+      style={[styles.screen, withPadding ? styles.padding : undefined, style]}
       {...rest}
     >
       {children}

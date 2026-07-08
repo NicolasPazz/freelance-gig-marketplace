@@ -32,7 +32,9 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         styles[variant],
-        pressed && !isDisabled && styles[`${variant}Pressed` as keyof typeof styles],
+        pressed &&
+          !isDisabled &&
+          styles[`${variant}Pressed` as keyof typeof styles],
         isDisabled && styles.disabled,
         style as ViewStyle,
       ]}

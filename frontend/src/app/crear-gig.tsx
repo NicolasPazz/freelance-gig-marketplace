@@ -38,10 +38,10 @@ export default function CrearGigScreen() {
   function actualizarPaquete(
     index: number,
     campo: keyof PaqueteForm,
-    valor: string,
+    valor: string
   ) {
     setPaquetes(
-      paquetes.map((p, i) => (i === index ? { ...p, [campo]: valor } : p)),
+      paquetes.map((p, i) => (i === index ? { ...p, [campo]: valor } : p))
     );
   }
 
@@ -52,8 +52,7 @@ export default function CrearGigScreen() {
 
     for (let i = 0; i < paquetes.length; i++) {
       const p = paquetes[i];
-      if (!p.nombre.trim())
-        return `El paquete ${i + 1} debe tener un nombre`;
+      if (!p.nombre.trim()) return `El paquete ${i + 1} debe tener un nombre`;
       if (!p.precio || Number(p.precio) <= 0)
         return `El paquete ${i + 1} debe tener un precio válido mayor a 0`;
       if (!p.diasEntrega || Number(p.diasEntrega) <= 0)
@@ -99,8 +98,7 @@ export default function CrearGigScreen() {
         { text: 'OK', onPress: () => router.back() },
       ]);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Error desconocido';
+      const message = err instanceof Error ? err.message : 'Error desconocido';
       Alert.alert('Error al publicar', message);
     } finally {
       setIsLoading(false);
@@ -142,14 +140,9 @@ export default function CrearGigScreen() {
           {paquetes.map((paquete, index) => (
             <View key={index} style={styles.paqueteCard}>
               <View style={styles.paqueteHeader}>
-                <CustomText variant="bodyBold">
-                  Paquete {index + 1}
-                </CustomText>
+                <CustomText variant="bodyBold">Paquete {index + 1}</CustomText>
                 {paquetes.length > 1 && (
-                  <Pressable
-                    onPress={() => eliminarPaquete(index)}
-                    hitSlop={8}
-                  >
+                  <Pressable onPress={() => eliminarPaquete(index)} hitSlop={8}>
                     <CustomText color="error" variant="caption">
                       Eliminar
                     </CustomText>
@@ -168,9 +161,7 @@ export default function CrearGigScreen() {
                 label="Descripción"
                 placeholder="Qué incluye este paquete"
                 value={paquete.descripcion}
-                onChangeText={(v) =>
-                  actualizarPaquete(index, 'descripcion', v)
-                }
+                onChangeText={(v) => actualizarPaquete(index, 'descripcion', v)}
               />
 
               <View style={styles.row}>
@@ -179,9 +170,7 @@ export default function CrearGigScreen() {
                     label="Precio ($)"
                     placeholder="5000"
                     value={paquete.precio}
-                    onChangeText={(v) =>
-                      actualizarPaquete(index, 'precio', v)
-                    }
+                    onChangeText={(v) => actualizarPaquete(index, 'precio', v)}
                     keyboardType="numeric"
                   />
                 </View>

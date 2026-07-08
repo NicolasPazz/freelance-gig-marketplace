@@ -21,9 +21,7 @@ export class InMemoryGigRepository implements GigRepository {
     let resultados = [...this.gigs];
 
     if (idCategoria) {
-      resultados = resultados.filter(
-        (g) => g.categoria.id === idCategoria
-      );
+      resultados = resultados.filter((g) => g.categoria.id === idCategoria);
     }
 
     if (query) {
