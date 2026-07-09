@@ -1,9 +1,13 @@
 import { Categoria } from '../../models/Categoria';
 import type { CategoriaRepository } from '../categoria.repository';
-import { CATEGORIAS_MOCK } from '../../mocks/categorias.mock';
 
 export class InMemoryCategoriaRepository implements CategoriaRepository {
-  private categorias = [...CATEGORIAS_MOCK];
+  private categorias: Categoria[] = [];
+
+  async crear(categoria: Categoria): Promise<Categoria> {
+    this.categorias.push(categoria);
+    return categoria;
+  }
 
   async obtenerPorId(id: string): Promise<Categoria | null> {
     return this.categorias.find((c) => c.id === id) ?? null;

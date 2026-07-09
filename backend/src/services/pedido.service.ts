@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { Pedido } from '../models/Pedido';
-import { Mensaje } from '../models/Mensaje';
-import { Opinion } from '../models/Opinion';
-import { EstadoPedido } from '../models/EstadoPedido';
-import { AppError } from '../errors/app-error';
 import {
-  PUNTUACION_MIN,
-  PUNTUACION_MAX,
   MENSAJE_TEXTO_MIN_LENGTH,
   OPINION_DETALLE_MIN_LENGTH,
+  PUNTUACION_MAX,
+  PUNTUACION_MIN,
 } from '../config';
 import { ESTADOS_ACTIVOS } from '../config/estado-maquina';
-import type { PedidoRepository } from '../repositories/pedido.repository';
+import { AppError } from '../errors/app-error';
+import { EstadoPedido } from '../models/EstadoPedido';
+import { Mensaje } from '../models/Mensaje';
+import { Opinion } from '../models/Opinion';
+import { Pedido } from '../models/Pedido';
 import type { GigRepository } from '../repositories/gig.repository';
+import type { PedidoRepository } from '../repositories/pedido.repository';
 import type { UsuarioRepository } from '../repositories/usuario.repository';
 
 export class PedidoService {
@@ -192,6 +192,13 @@ export class PedidoService {
 
     pedido.opinion = opinion;
     pedido.gig.opiniones.push(opinion);
+    pedido.agregarMensaje(
+      new Mensaje(
+        randomUUID(),
+        pedido.cliente,
+        `${pedido.cliente.nombre} ${pedido.cliente.apellido} dejó una evaluación de ${puntuacion} estrellas. Ya no es posible solicitar una revisión.`
+      )
+    );
 
     await this.pedidoRepo.actualizar(pedido);
     await this.gigRepo.actualizar(pedido.gig);
@@ -223,6 +230,17 @@ export class PedidoService {
 
     if (pedido.esEstadoFinal) {
       throw new AppError('El pedido ya se encuentra en un estado final.', 400);
+    }
+
+    if (
+      pedido.estado === EstadoPedido.ENTREGADO &&
+      nuevoEstado === EstadoPedido.EN_REVISION &&
+      pedido.opinion
+    ) {
+      throw new AppError(
+        'No se puede solicitar revisión después de evaluar el pedido.',
+        400
+      );
     }
 
     const usuario = await this.usuarioRepo.obtenerPorId(usuarioId);

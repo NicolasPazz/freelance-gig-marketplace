@@ -97,6 +97,23 @@ export default function GigPedidosScreen() {
     }
   }
 
+  async function entregarPedido(pedidoId: string) {
+    try {
+      const pedidoActualizado = await cambiarEstado(
+        pedidoId,
+        EstadoPedido.ENTREGADO,
+        usuario.id
+      );
+      setPedidos((prev) =>
+        prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p))
+      );
+      setToast({ message: 'Trabajo entregado', variant: 'success' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error desconocido';
+      setToast({ message, variant: 'error' });
+    }
+  }
+
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
 
@@ -149,8 +166,15 @@ export default function GigPedidosScreen() {
         <View style={styles.pedidoActions}>
           {item._estado === 'PENDIENTE' ? (
             <Button
-              title="Confirmar Pedido"
+              title="Confirmar"
               onPress={() => confirmarPedido(item.id)}
+              style={styles.actionButton}
+            />
+          ) : null}
+          {item._estado === 'CONFIRMADO' || item._estado === 'EN_REVISION' ? (
+            <Button
+              title="Entregar"
+              onPress={() => entregarPedido(item.id)}
               style={styles.actionButton}
             />
           ) : null}

@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
@@ -151,15 +151,28 @@ export default function MisPedidosScreen() {
           </CustomText>
         ) : null}
 
-        {puedeCancelar ? (
+        <View style={styles.pedidoActions}>
+          {puedeCancelar ? (
+            <Button
+              title="Cancelar"
+              variant="outline"
+              isLoading={cancelandoId === item.id}
+              onPress={() => handleCancelar(item.id)}
+              style={[styles.actionButton, styles.cancelButton]}
+            />
+          ) : null}
           <Button
-            title="Cancelar Pedido"
-            variant="outline"
-            isLoading={cancelandoId === item.id}
-            onPress={() => handleCancelar(item.id)}
-            style={styles.cancelButton}
+            title="Ir al Chat"
+            variant={puedeCancelar ? 'primary' : 'outline'}
+            onPress={() =>
+              router.push({
+                pathname: '/pedido/[id]/chat',
+                params: { id: item.id },
+              })
+            }
+            style={styles.actionButton}
           />
-        ) : null}
+        </View>
       </View>
     );
   }
@@ -225,8 +238,15 @@ const styles = StyleSheet.create({
   entregaText: {
     marginTop: spacing.xs,
   },
-  cancelButton: {
+  pedidoActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     marginTop: spacing.sm,
+  },
+  actionButton: {
+    flex: 1,
+  },
+  cancelButton: {
     borderColor: colors.error,
   },
   emptyState: {

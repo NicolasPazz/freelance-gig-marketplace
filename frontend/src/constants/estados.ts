@@ -19,7 +19,7 @@ export const MAP_ESTADO_COLOR: Record<string, ColorKey> = {
 };
 
 /** Estados desde los cuales NO se puede hacer nada. */
-export const ESTADOS_FINALES = ['ENTREGADO', 'CANCELADO'] as const;
+export const ESTADOS_FINALES = ['CANCELADO'] as const;
 
 /** Estados desde los que el cliente puede cancelar. */
 export const ESTADOS_CANCELABLES_CLIENTE = ['PENDIENTE', 'CONFIRMADO'] as const;
@@ -32,4 +32,8 @@ export const ESTADOS_CANCELABLES_FREELANCER = [
 ] as const;
 
 /** Estados visibles como "activos" en el badge de pendientes de Mis Gigs. */
-export const ESTADOS_ACTIVOS = ['PENDIENTE', 'CONFIRMADO'] as const;
+export const ESTADOS_ACTIVOS = [
+  'PENDIENTE',
+  'CONFIRMADO',
+  'EN_REVISION',
+] as const;

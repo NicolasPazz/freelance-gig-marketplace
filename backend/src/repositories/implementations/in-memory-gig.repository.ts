@@ -1,9 +1,8 @@
 import { Gig } from '../../models/Gig';
 import type { GigRepository, OrdenarPor } from '../gig.repository';
-import { GIGS_MOCK } from '../../mocks/gigs.mock';
 
 export class InMemoryGigRepository implements GigRepository {
-  private gigs: Gig[] = [...GIGS_MOCK];
+  private gigs: Gig[] = [];
 
   async crear(gig: Gig): Promise<Gig> {
     this.gigs.push(gig);

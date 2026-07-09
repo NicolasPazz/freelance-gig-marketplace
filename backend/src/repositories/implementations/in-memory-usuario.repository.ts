@@ -1,9 +1,13 @@
 import { Usuario } from '../../models/Usuario';
 import type { UsuarioRepository } from '../usuario.repository';
-import { USUARIOS_MOCK } from '../../mocks/usuarios.mock';
 
 export class InMemoryUsuarioRepository implements UsuarioRepository {
-  private usuarios = [...USUARIOS_MOCK];
+  private usuarios: Usuario[] = [];
+
+  async crear(usuario: Usuario): Promise<Usuario> {
+    this.usuarios.push(usuario);
+    return usuario;
+  }
 
   async obtenerPorId(id: string): Promise<Usuario | null> {
     return this.usuarios.find((u) => u.id === id) ?? null;

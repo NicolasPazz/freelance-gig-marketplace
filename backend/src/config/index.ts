@@ -7,6 +7,32 @@ export const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 /** Implementación de repositorio activa: 'in-memory' | (futuro: 'postgres') */
 export const REPOSITORY_IMPL = process.env.REPOSITORY_IMPL || 'in-memory';
 
+function parseBooleanEnv(
+  value: string | undefined,
+  defaultValue: boolean
+): boolean {
+  if (value == null) {
+    return defaultValue;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) {
+    return true;
+  }
+
+  if (['0', 'false', 'no', 'off'].includes(normalized)) {
+    return false;
+  }
+
+  return defaultValue;
+}
+
+/** Habilita la carga inicial de datos en memoria al arrancar el backend. */
+export const IN_MEMORY_SEEDING_ENABLED = parseBooleanEnv(
+  process.env.IN_MEMORY_SEEDING_ENABLED,
+  true
+);
+
 // ─── Reglas de negocio ───────────────────────────────────────────────────────
 
 /** Puntuación mínima permitida en una evaluación */

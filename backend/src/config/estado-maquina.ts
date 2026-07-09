@@ -4,7 +4,6 @@ import { EstadoPedido } from '../models/EstadoPedido';
  * Estados desde los cuales NO se permite ninguna transición.
  */
 export const ESTADOS_FINALES: readonly EstadoPedido[] = [
-  EstadoPedido.ENTREGADO,
   EstadoPedido.CANCELADO,
 ];
 
@@ -26,4 +25,5 @@ export const ESTADO_DISPLAY: Record<EstadoPedido, string> = {
 export const ESTADOS_ACTIVOS: readonly EstadoPedido[] = [
   EstadoPedido.PENDIENTE,
   EstadoPedido.CONFIRMADO,
+  EstadoPedido.EN_REVISION,
 ];

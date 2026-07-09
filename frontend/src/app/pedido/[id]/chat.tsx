@@ -1,4 +1,25 @@
-import { useState, useEffect, useRef } from 'react';
+import {
+  cambiarEstado,
+  enviarMensaje,
+  evaluarPedido,
+  listarPedidosCliente,
+  listarPedidosVendedor,
+} from '@/api/pedido';
+import { Button } from '@/components/ui/Button';
+import { CustomText } from '@/components/ui/CustomText';
+import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
+import { Toast } from '@/components/ui/Toast';
+import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
+import {
+  CHAT_MAX_LENGTH,
+  PUNTUACION_MAX,
+  PUNTUACION_MIN,
+} from '@/constants/pedido';
+import { useAuth } from '@/context/AuthContext';
+import { borderRadius, colors, spacing } from '@/theme';
+import { EstadoPedido, type Mensaje, type Pedido } from '@/types';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -10,27 +31,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
-import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
-import { CustomText } from '@/components/ui/CustomText';
-import { Button } from '@/components/ui/Button';
-import { Toast } from '@/components/ui/Toast';
-import { useAuth } from '@/context/AuthContext';
-import { colors, spacing, borderRadius } from '@/theme';
-import {
-  PUNTUACION_MIN,
-  PUNTUACION_MAX,
-  CHAT_MAX_LENGTH,
-} from '@/constants/pedido';
-import {
-  listarPedidosCliente,
-  listarPedidosVendedor,
-  enviarMensaje,
-  cambiarEstado,
-  evaluarPedido,
-} from '@/api/pedido';
-import { EstadoPedido, type Pedido, type Mensaje } from '@/types';
-import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -154,7 +154,7 @@ export default function ChatScreen() {
     setModalEvaluar(true);
   }
 
-  async function handleEnviarEvaluacion() {
+  function handleEnviarEvaluacion() {
     if (
       !pedido ||
       puntuacion < PUNTUACION_MIN ||
@@ -162,6 +162,25 @@ export default function ChatScreen() {
       !detalle.trim()
     )
       return;
+
+    Alert.alert(
+      'Enviar evaluación',
+      'Al enviarla, el pedido quedará cerrado para nuevas solicitudes de revisión.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Enviar',
+          onPress: () => {
+            void confirmarEnvioEvaluacion();
+          },
+        },
+      ]
+    );
+  }
+
+  async function confirmarEnvioEvaluacion() {
+    if (!pedido) return;
+
     setEnviandoEval(true);
     try {
       const actualizado = await evaluarPedido(
@@ -172,7 +191,10 @@ export default function ChatScreen() {
       );
       setPedido(actualizado);
       setModalEvaluar(false);
-      setToast({ message: 'Reseña enviada', variant: 'success' });
+      setToast({
+        message: 'Evaluación enviada. Ya no se puede solicitar revisión.',
+        variant: 'success',
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido';
       setToast({ message, variant: 'error' });
@@ -256,13 +278,15 @@ export default function ChatScreen() {
       if (est === 'ENTREGADO') {
         return (
           <View style={styles.accionesRow}>
-            <Button
-              title="Solicitar Revisión"
-              variant="outline"
-              onPress={() => handleCambiarEstado('EN_REVISION')}
-              isLoading={accionando === 'EN_REVISION'}
-              style={styles.accionBoton}
-            />
+            {!pedido.opinion && (
+              <Button
+                title="Solicitar Revisión"
+                variant="outline"
+                onPress={() => handleCambiarEstado('EN_REVISION')}
+                isLoading={accionando === 'EN_REVISION'}
+                style={styles.accionBoton}
+              />
+            )}
             {!pedido.opinion && (
               <Button
                 title="Evaluar"
@@ -515,6 +539,15 @@ export default function ChatScreen() {
               numberOfLines={4}
             />
 
+            <CustomText
+              variant="caption"
+              color="warning"
+              style={styles.warningEvaluacion}
+            >
+              Al enviar esta evaluación, el pedido quedará sin opción de
+              revisión.
+            </CustomText>
+
             <View style={styles.modalBotones}>
               <Button
                 title="Cancelar"
@@ -711,6 +744,10 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     minHeight: 80,
     textAlignVertical: 'top',
+  },
+  warningEvaluacion: {
+    marginTop: spacing.xs,
+    textAlign: 'center',
   },
   modalBotones: {
     flexDirection: 'row',
