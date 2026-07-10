@@ -1,20 +1,16 @@
 import { useState, useRef, useCallback } from 'react';
-import {
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  View,
-  Pressable,
-} from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Input } from '@/components/ui/Input';
+import { Toast } from '@/components/ui/Toast';
 import { colors, spacing, borderRadius } from '@/theme';
 import { listarGigs } from '@/api/gig';
 import { CATEGORIAS } from '@/constants/categorias';
 import type { Gig } from '@/types';
 import { SEARCH_DEBOUNCE_MS } from '@/constants/ui';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
 const ORDENAR_OPCIONES: { label: string; value: string }[] = [
   { label: 'Menor Precio', value: 'precio_asc' },
@@ -29,14 +25,14 @@ export default function ExploreScreen() {
   const [ordenarPor, setOrdenarPor] = useState<string | null>(null);
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchIdRef = useRef(0);
 
-  async function doFetch(
-    query: string,
-    categoria: string | null,
-    ordenar: string | null
-  ) {
+  async function doFetch(query: string, categoria: string | null, ordenar: string | null) {
     setIsLoading(true);
     const currentFetch = ++fetchIdRef.current;
     try {
@@ -46,8 +42,11 @@ export default function ExploreScreen() {
         ordenar: ordenar ?? undefined,
       });
       if (currentFetch === fetchIdRef.current) setGigs(data);
-    } catch {
-      if (currentFetch === fetchIdRef.current) setGigs([]);
+    } catch (err) {
+      if (currentFetch === fetchIdRef.current) {
+        setGigs([]);
+        setToast({ message: getApiErrorMessage(err), variant: 'error' });
+      }
     } finally {
       if (currentFetch === fetchIdRef.current) setIsLoading(false);
     }
@@ -91,21 +90,13 @@ export default function ExploreScreen() {
         onPress={() => {
           router.push({ pathname: '/gig/[id]', params: { id: item.id } });
         }}
-        style={({ pressed }) => [
-          styles.gigCard,
-          pressed && styles.gigCardPressed,
-        ]}
+        style={({ pressed }) => [styles.gigCard, pressed && styles.gigCardPressed]}
       >
         <CustomText variant="h3" numberOfLines={1}>
           {item.nombre}
         </CustomText>
 
-        <CustomText
-          variant="body"
-          color="textSecondary"
-          numberOfLines={2}
-          style={styles.gigDesc}
-        >
+        <CustomText variant="body" color="textSecondary" numberOfLines={2} style={styles.gigDesc}>
           {item.descripcion}
         </CustomText>
 
@@ -123,9 +114,7 @@ export default function ExploreScreen() {
 
         <View style={styles.gigMeta}>
           <CustomText variant="caption" color="textSecondary">
-            {item.puntaje > 0
-              ? `\u2B50 ${item.puntaje.toFixed(1)}`
-              : 'Sin calificaciones'}
+            {item.puntaje > 0 ? `\u2B50 ${item.puntaje.toFixed(1)}` : 'Sin calificaciones'}
           </CustomText>
         </View>
       </Pressable>
@@ -146,15 +135,9 @@ export default function ExploreScreen() {
               <Pressable
                 key={cat.id}
                 onPress={() => toggleCategoria(cat.id)}
-                style={[
-                  styles.chip,
-                  seleccionada ? styles.chipSelected : styles.chipInactive,
-                ]}
+                style={[styles.chip, seleccionada ? styles.chipSelected : styles.chipInactive]}
               >
-                <CustomText
-                  variant="caption"
-                  color={seleccionada ? 'white' : 'textSecondary'}
-                >
+                <CustomText variant="caption" color={seleccionada ? 'white' : 'textSecondary'}>
                   {cat.nombre}
                 </CustomText>
               </Pressable>
@@ -173,15 +156,9 @@ export default function ExploreScreen() {
               <Pressable
                 key={op.value}
                 onPress={() => toggleOrdenar(op.value)}
-                style={[
-                  styles.chip,
-                  seleccionada ? styles.chipSelected : styles.chipInactive,
-                ]}
+                style={[styles.chip, seleccionada ? styles.chipSelected : styles.chipInactive]}
               >
-                <CustomText
-                  variant="caption"
-                  color={seleccionada ? 'white' : 'textSecondary'}
-                >
+                <CustomText variant="caption" color={seleccionada ? 'white' : 'textSecondary'}>
                   {op.label}
                 </CustomText>
               </Pressable>
@@ -196,11 +173,7 @@ export default function ExploreScreen() {
     if (isLoading) return null;
     return (
       <View style={styles.emptyState}>
-        <CustomText
-          variant="h3"
-          color="textSecondary"
-          style={styles.emptyTitle}
-        >
+        <CustomText variant="h3" color="textSecondary" style={styles.emptyTitle}>
           No hay Gigs disponibles
         </CustomText>
         <CustomText variant="body" color="textSecondary">
@@ -237,6 +210,12 @@ export default function ExploreScreen() {
         onRefresh={() => doFetch(searchQuery, selectedCategory, ordenarPor)}
         refreshing={isLoading}
         keyboardShouldPersistTaps="handled"
+      />
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
       />
     </ScreenWrapper>
   );

@@ -1,9 +1,6 @@
+import { create, type AxiosError } from 'axios';
 import { API_BASE_URL } from './config';
 
-/**
- * Error con statusCode HTTP, lanzado por los helpers apiGet/apiPost/apiPatch
- * cuando el backend responde con un código de error.
- */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -14,40 +11,30 @@ export class ApiError extends Error {
   }
 }
 
-/** GET tipado hacia la API. Lanza ApiError si la respuesta no es ok. */
+const api = create({
+  baseURL: API_BASE_URL,
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<{ error?: string }>) => {
+    const status = error.response?.status ?? 0;
+    const message = error.response?.data?.error ?? error.message ?? 'Error de conexión';
+    throw new ApiError(message, status);
+  }
+);
+
 export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiError(body.error ?? 'Error de conexión', res.status);
-  }
-  return res.json();
+  const { data } = await api.get<T>(path);
+  return data;
 }
 
-/** POST tipado hacia la API. body se serializa como JSON automáticamente. */
 export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiError(body.error ?? 'Error de conexión', res.status);
-  }
-  return res.json();
+  const { data } = await api.post<T>(path, body);
+  return data;
 }
 
-/** PATCH tipado hacia la API. body se serializa como JSON automáticamente. */
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiError(body.error ?? 'Error de conexión', res.status);
-  }
-  return res.json();
+  const { data } = await api.patch<T>(path, body);
+  return data;
 }

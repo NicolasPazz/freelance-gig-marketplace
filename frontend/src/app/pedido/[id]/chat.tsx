@@ -10,14 +10,11 @@ import { CustomText } from '@/components/ui/CustomText';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { Toast } from '@/components/ui/Toast';
 import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
-import {
-  CHAT_MAX_LENGTH,
-  PUNTUACION_MAX,
-  PUNTUACION_MIN,
-} from '@/constants/pedido';
+import { CHAT_MAX_LENGTH, PUNTUACION_MAX, PUNTUACION_MIN } from '@/constants/pedido';
 import { useAuth } from '@/context/AuthContext';
 import { borderRadius, colors, spacing } from '@/theme';
 import { EstadoPedido, type Mensaje, type Pedido } from '@/types';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -32,9 +29,14 @@ import {
   View,
 } from 'react-native';
 
+/**
+ * Pantalla de detalle de pedido con chat integrado.
+ * Se adapta según el rol del usuario: muestra acciones de freelancer o cliente
+ * (confirmar, rechazar, cancelar, entregar, solicitar revisión, evaluar).
+ */
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { usuario } = useAuth();
+  const { usuario, esCliente, esFreelancer } = useAuth();
   const [pedido, setPedido] = useState<Pedido | null | undefined>(undefined);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -53,14 +55,10 @@ export default function ChatScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await listarPedidosCliente(usuario.id);
-        const encontrado = data.find((p) => p.id === id);
-        if (encontrado) {
-          setPedido(encontrado);
-        } else {
-          const vendedorData = await listarPedidosVendedor(usuario.id);
-          setPedido(vendedorData.find((p) => p.id === id) ?? null);
-        }
+        const data = esCliente
+          ? await listarPedidosCliente(usuario.id)
+          : await listarPedidosVendedor(usuario.id);
+        setPedido(data.find((p) => p.id === id) ?? null);
       } catch {
         setPedido(null);
         setToast({
@@ -69,33 +67,28 @@ export default function ChatScreen() {
         });
       }
     })();
-  }, [id, usuario.id]);
+  }, [id, usuario.id, esCliente]);
 
-  const esCliente = pedido?.cliente.id === usuario.id;
-  const esFreelancer = pedido?.gig.vendedor.id === usuario.id;
   const contraparte = esCliente
     ? `${pedido?.gig.vendedor.nombre} ${pedido?.gig.vendedor.apellido}`
     : `${pedido?.cliente.nombre} ${pedido?.cliente.apellido}`;
 
+  /** Envía un mensaje de texto al chat del pedido y actualiza el estado local. */
   async function handleEnviar() {
     if (!texto.trim() || !pedido) return;
     setEnviando(true);
     try {
-      const actualizado = await enviarMensaje(
-        pedido.id,
-        usuario.id,
-        texto.trim()
-      );
+      const actualizado = await enviarMensaje(pedido.id, usuario.id, texto.trim());
       setPedido(actualizado);
       setTexto('');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setEnviando(false);
     }
   }
 
+  /** Cambia el estado del pedido al nuevo estado indicado (flujo de máquina de estados). */
   async function handleCambiarEstado(nuevoEstado: string) {
     if (!pedido) return;
     setAccionando(nuevoEstado);
@@ -111,56 +104,46 @@ export default function ChatScreen() {
         variant: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setAccionando(null);
     }
   }
 
+  /** Solicita confirmación y cancela el pedido si el usuario confirma. */
   function handleCancelar() {
-    Alert.alert(
-      'Cancelar pedido',
-      '¿Estás seguro de que deseas cancelar este pedido?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Sí, cancelar',
-          style: 'destructive',
-          onPress: () => handleCambiarEstado('CANCELADO'),
-        },
-      ]
-    );
+    Alert.alert('Cancelar pedido', '¿Estás seguro de que deseas cancelar este pedido?', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Sí, cancelar',
+        style: 'destructive',
+        onPress: () => handleCambiarEstado('CANCELADO'),
+      },
+    ]);
   }
 
+  /** Solicita confirmación y rechaza el pedido (lo cancela) si el usuario confirma. */
   function handleRechazar() {
-    Alert.alert(
-      'Rechazar pedido',
-      '¿Estás seguro de que deseas rechazar este pedido?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Sí, rechazar',
-          style: 'destructive',
-          onPress: () => handleCambiarEstado('CANCELADO'),
-        },
-      ]
-    );
+    Alert.alert('Rechazar pedido', '¿Estás seguro de que deseas rechazar este pedido?', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Sí, rechazar',
+        style: 'destructive',
+        onPress: () => handleCambiarEstado('CANCELADO'),
+      },
+    ]);
   }
 
+  /** Abre el modal de evaluación reseteando puntuación y comentario. */
   function handleAbrirEvaluar() {
     setPuntuacion(0);
     setDetalle('');
     setModalEvaluar(true);
   }
 
+  /** Valida la evaluación y muestra un alert de confirmación antes de enviar. */
   function handleEnviarEvaluacion() {
-    if (
-      !pedido ||
-      puntuacion < PUNTUACION_MIN ||
-      puntuacion > PUNTUACION_MAX ||
-      !detalle.trim()
-    )
+    if (!pedido || puntuacion < PUNTUACION_MIN || puntuacion > PUNTUACION_MAX || !detalle.trim())
       return;
 
     Alert.alert(
@@ -178,17 +161,13 @@ export default function ChatScreen() {
     );
   }
 
+  /** Envía la evaluación al backend, cierra el modal y muestra feedback. */
   async function confirmarEnvioEvaluacion() {
     if (!pedido) return;
 
     setEnviandoEval(true);
     try {
-      const actualizado = await evaluarPedido(
-        pedido.id,
-        usuario.id,
-        puntuacion,
-        detalle.trim()
-      );
+      const actualizado = await evaluarPedido(pedido.id, usuario.id, puntuacion, detalle.trim());
       setPedido(actualizado);
       setModalEvaluar(false);
       setToast({
@@ -196,16 +175,20 @@ export default function ChatScreen() {
         variant: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setEnviandoEval(false);
     }
   }
 
+  /**
+   * Renderiza los botones de acción según el rol y el estado actual del pedido.
+   * Freelancer: confirmar/rechazar (PENDIENTE), entregar/cancelar (CONFIRMADO/EN_REVISION).
+   * Cliente: cancelar (PENDIENTE/CONFIRMADO), solicitar revisión o evaluar (ENTREGADO).
+   */
   function renderAcciones() {
     if (!pedido) return null;
-    const est = pedido._estado;
+    const est = pedido.estado;
 
     if (esFreelancer) {
       if (est === 'PENDIENTE') {
@@ -288,11 +271,7 @@ export default function ChatScreen() {
               />
             )}
             {!pedido.opinion && (
-              <Button
-                title="Evaluar"
-                onPress={handleAbrirEvaluar}
-                style={styles.accionBoton}
-              />
+              <Button title="Evaluar" onPress={handleAbrirEvaluar} style={styles.accionBoton} />
             )}
           </View>
         );
@@ -303,27 +282,14 @@ export default function ChatScreen() {
     return null;
   }
 
+  /** Renderiza una burbuja de chat, alineada a la derecha si es del usuario actual, a la izquierda si es de la contraparte. */
   function renderMensaje({ item }: { item: Mensaje }) {
     const esMio = item.usuario.id === usuario.id;
     return (
-      <View
-        style={[
-          styles.burbujaContainer,
-          esMio ? styles.burbujaMia : styles.burbujaOtro,
-        ]}
-      >
-        <View
-          style={[
-            styles.burbuja,
-            esMio ? styles.burbujaMiaInner : styles.burbujaOtroInner,
-          ]}
-        >
+      <View style={[styles.burbujaContainer, esMio ? styles.burbujaMia : styles.burbujaOtro]}>
+        <View style={[styles.burbuja, esMio ? styles.burbujaMiaInner : styles.burbujaOtroInner]}>
           {!esMio && (
-            <CustomText
-              variant="small"
-              color="textTertiary"
-              style={styles.remitente}
-            >
+            <CustomText variant="small" color="textTertiary" style={styles.remitente}>
               {item.usuario.nombre}
             </CustomText>
           )}
@@ -335,6 +301,7 @@ export default function ChatScreen() {
     );
   }
 
+  /** Renderiza el encabezado: datos del pedido, estado, requerimientos, acciones y separador del chat. */
   function renderHeader() {
     if (!pedido) return null;
     return (
@@ -359,17 +326,15 @@ export default function ChatScreen() {
             style={[
               styles.estadoBadge,
               {
-                backgroundColor:
-                  colors[MAP_ESTADO_COLOR[pedido._estado] || 'secondary'] +
-                  '20',
+                backgroundColor: colors[MAP_ESTADO_COLOR[pedido.estado] || 'secondary'] + '20',
               },
             ]}
           >
             <CustomText
               variant="caption"
-              color={MAP_ESTADO_COLOR[pedido._estado] || 'textSecondary'}
+              color={MAP_ESTADO_COLOR[pedido.estado] || 'textSecondary'}
             >
-              {MAP_ESTADO[pedido._estado] || pedido._estado}
+              {MAP_ESTADO[pedido.estado] || pedido.estado}
             </CustomText>
           </View>
 
@@ -382,11 +347,7 @@ export default function ChatScreen() {
 
         {pedido.requerimientos ? (
           <View style={styles.requerimientosBox}>
-            <CustomText
-              variant="small"
-              color="textTertiary"
-              style={styles.reqLabel}
-            >
+            <CustomText variant="small" color="textTertiary" style={styles.reqLabel}>
               Requerimientos
             </CustomText>
             <CustomText variant="caption" color="textSecondary">
@@ -398,11 +359,7 @@ export default function ChatScreen() {
         {renderAcciones()}
 
         {pedido.mensajes.length > 0 ? (
-          <CustomText
-            variant="small"
-            color="textTertiary"
-            style={styles.chatLabel}
-          >
+          <CustomText variant="small" color="textTertiary" style={styles.chatLabel}>
             Chat
           </CustomText>
         ) : null}
@@ -427,11 +384,7 @@ export default function ChatScreen() {
           <CustomText variant="h3" color="textSecondary">
             Pedido no encontrado
           </CustomText>
-          <Button
-            title="Volver"
-            variant="outline"
-            onPress={() => router.back()}
-          />
+          <Button title="Volver" variant="outline" onPress={() => router.back()} />
         </View>
       </ScreenWrapper>
     );
@@ -451,9 +404,7 @@ export default function ChatScreen() {
           renderItem={renderMensaje}
           ListHeaderComponent={renderHeader}
           contentContainerStyle={styles.listContent}
-          onContentSizeChange={() =>
-            flatListRef.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
@@ -496,37 +447,20 @@ export default function ChatScreen() {
               Evaluar Trabajo
             </CustomText>
 
-            <CustomText
-              variant="body"
-              color="textSecondary"
-              style={styles.modalLabel}
-            >
+            <CustomText variant="body" color="textSecondary" style={styles.modalLabel}>
               Puntuación
             </CustomText>
             <View style={styles.estrellasRow}>
-              {Array.from({ length: PUNTUACION_MAX }, (_, i) => i + 1).map(
-                (n) => (
-                  <Pressable
-                    key={n}
-                    onPress={() => setPuntuacion(n)}
-                    style={styles.estrellaBoton}
-                  >
-                    <CustomText
-                      variant="h1"
-                      color={n <= puntuacion ? 'warning' : 'textTertiary'}
-                    >
-                      ★
-                    </CustomText>
-                  </Pressable>
-                )
-              )}
+              {Array.from({ length: PUNTUACION_MAX }, (_, i) => i + 1).map((n) => (
+                <Pressable key={n} onPress={() => setPuntuacion(n)} style={styles.estrellaBoton}>
+                  <CustomText variant="h1" color={n <= puntuacion ? 'warning' : 'textTertiary'}>
+                    ★
+                  </CustomText>
+                </Pressable>
+              ))}
             </View>
 
-            <CustomText
-              variant="body"
-              color="textSecondary"
-              style={styles.modalLabel}
-            >
+            <CustomText variant="body" color="textSecondary" style={styles.modalLabel}>
               Comentario
             </CustomText>
             <TextInput
@@ -539,13 +473,8 @@ export default function ChatScreen() {
               numberOfLines={4}
             />
 
-            <CustomText
-              variant="caption"
-              color="warning"
-              style={styles.warningEvaluacion}
-            >
-              Al enviar esta evaluación, el pedido quedará sin opción de
-              revisión.
+            <CustomText variant="caption" color="warning" style={styles.warningEvaluacion}>
+              Al enviar esta evaluación, el pedido quedará sin opción de revisión.
             </CustomText>
 
             <View style={styles.modalBotones}>

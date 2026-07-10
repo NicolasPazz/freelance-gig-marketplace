@@ -1,23 +1,32 @@
-import { useState, useCallback } from 'react';
-import { FlatList, StyleSheet, View, Pressable } from 'react-native';
-import { Link, router, useFocusEffect } from 'expo-router';
-import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
-import { CustomText } from '@/components/ui/CustomText';
-import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/context/AuthContext';
-import { colors, spacing, borderRadius } from '@/theme';
 import { listarGigs } from '@/api/gig';
 import { contarPendientesVendedor } from '@/api/pedido';
+import { Button } from '@/components/ui/Button';
+import { CustomText } from '@/components/ui/CustomText';
+import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
+import { Toast } from '@/components/ui/Toast';
+import { useAuth } from '@/context/AuthContext';
+import { borderRadius, colors, spacing } from '@/theme';
 import type { Gig } from '@/types';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+/**
+ * Freelancer: listado de "Mis Gigs" con badges de pedidos pendientes.
+ * Este tab solo se renderiza para freelancers (ver _layout.tsx).
+ */
 export default function HomeScreen() {
   const { esFreelancer, usuario } = useAuth();
   const [gigs, setGigs] = useState<Gig[]>([]);
-  const [pendientesMap, setPendientesMap] = useState<Record<string, number>>(
-    {}
-  );
+  const [pendientesMap, setPendientesMap] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
+  /** Obtiene los gigs del freelancer autenticado y el conteo de pedidos pendientes por gig. */
   const fetchMisGigs = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -33,9 +42,10 @@ export default function HomeScreen() {
 
       setGigs(gigsData);
       setPendientesMap(map);
-    } catch {
+    } catch (err) {
       setGigs([]);
       setPendientesMap({});
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -47,10 +57,12 @@ export default function HomeScreen() {
     }, [esFreelancer, fetchMisGigs])
   );
 
+  /** Devuelve el precio más bajo entre los paquetes de un gig. */
   function precioMinimo(paquetes: { precio: number }[]): number {
     return Math.min(...paquetes.map((p) => p.precio));
   }
 
+  /** Renderiza la tarjeta de un gig con su nombre, categoría, precio y badge de pedidos pendientes. */
   function renderGig({ item }: { item: Gig }) {
     const pendientes = pendientesMap[item.id] ?? 0;
 
@@ -62,20 +74,12 @@ export default function HomeScreen() {
             params: { gigId: item.id, nombre: item.nombre },
           })
         }
-        style={({ pressed }) => [
-          styles.gigCard,
-          pressed && styles.gigCardPressed,
-        ]}
+        style={({ pressed }) => [styles.gigCard, pressed && styles.gigCardPressed]}
       >
         <CustomText variant="h3" numberOfLines={1}>
           {item.nombre}
         </CustomText>
-        <CustomText
-          variant="body"
-          color="textSecondary"
-          numberOfLines={2}
-          style={styles.gigDesc}
-        >
+        <CustomText variant="body" color="textSecondary" numberOfLines={2} style={styles.gigDesc}>
           {item.descripcion}
         </CustomText>
         <View style={styles.gigFooter}>
@@ -89,9 +93,7 @@ export default function HomeScreen() {
           </CustomText>
         </View>
         <CustomText variant="caption" color="textSecondary">
-          {item.puntaje > 0
-            ? `⭐ ${item.puntaje.toFixed(1)}`
-            : 'Sin calificaciones'}
+          {item.puntaje > 0 ? `⭐ ${item.puntaje.toFixed(1)}` : 'Sin calificaciones'}
         </CustomText>
         {pendientes > 0 ? (
           <View style={styles.pendientesBadge}>
@@ -105,90 +107,44 @@ export default function HomeScreen() {
     );
   }
 
-  if (esFreelancer) {
-    return (
-      <ScreenWrapper>
-        <CustomText variant="h2" style={styles.pageTitle}>
-          Mis Gigs
-        </CustomText>
-
-        <FlatList
-          data={gigs}
-          keyExtractor={(item) => item.id}
-          renderItem={renderGig}
-          contentContainerStyle={styles.listContent}
-          refreshing={isLoading}
-          onRefresh={fetchMisGigs}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            isLoading ? null : (
-              <View style={styles.emptyState}>
-                <CustomText variant="body" color="textSecondary">
-                  Aún no has publicado ningún Gig.
-                </CustomText>
-                <Link href="/crear-gig" asChild>
-                  <Button title="Publicar un Gig" style={styles.emptyButton} />
-                </Link>
-              </View>
-            )
-          }
-        />
-      </ScreenWrapper>
-    );
-  }
-
   return (
     <ScreenWrapper>
-      <View style={styles.container}>
-        <View style={styles.hero}>
-          <CustomText variant="h1" style={styles.title}>
-            ai-do-it
-          </CustomText>
-          <CustomText
-            variant="body"
-            color="textSecondary"
-            style={styles.subtitle}
-          >
-            Conecta con freelancers y ofrece tus servicios
-          </CustomText>
-        </View>
+      <CustomText variant="h2" style={styles.pageTitle}>
+        Mis Gigs
+      </CustomText>
 
-        <View style={styles.actions}>
-          <Link href="/crear-gig" asChild>
-            <Button title="Publicar un Gig" />
-          </Link>
+      <FlatList
+        data={gigs}
+        keyExtractor={(item) => item.id}
+        renderItem={renderGig}
+        contentContainerStyle={styles.listContent}
+        refreshing={isLoading}
+        onRefresh={fetchMisGigs}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          isLoading ? null : (
+            <View style={styles.emptyState}>
+              <CustomText variant="body" color="textSecondary">
+                Aún no has publicado ningún Gig.
+              </CustomText>
+              <Link href="/crear-gig" asChild>
+                <Button title="Publicar un Gig" style={styles.emptyButton} />
+              </Link>
+            </View>
+          )
+        }
+      />
 
-          <Link href="/explore" asChild>
-            <Button title="Explorar" variant="outline" />
-          </Link>
-        </View>
-      </View>
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
+      />
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xxl,
-    paddingHorizontal: spacing.md,
-  },
-  hero: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  title: {
-    textAlign: 'center',
-    color: colors.primary,
-  },
-  subtitle: {
-    textAlign: 'center',
-  },
-  actions: {
-    gap: spacing.md,
-  },
   pageTitle: {
     marginTop: spacing.sm,
     marginBottom: spacing.md,

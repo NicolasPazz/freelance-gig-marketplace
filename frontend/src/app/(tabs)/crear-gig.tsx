@@ -10,11 +10,9 @@ import { Toast } from '@/components/ui/Toast';
 import { colors, spacing, borderRadius } from '@/theme';
 import { crearGig } from '@/api/gig';
 import { CATEGORIAS } from '@/constants/categorias';
-import {
-  NOMBRE_GIG_MIN_LENGTH,
-  DESCRIPCION_GIG_MIN_LENGTH,
-} from '@/constants/gig';
+import { NOMBRE_GIG_MIN_LENGTH, DESCRIPCION_GIG_MIN_LENGTH } from '@/constants/gig';
 import { useAuth } from '@/context/AuthContext';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
 interface PaqueteForm {
   nombre: string;
@@ -37,8 +35,7 @@ interface ErroresForm {
 
 function validarNombre(v: string): string | undefined {
   if (!v.trim()) return 'El título es obligatorio';
-  if (v.trim().length < NOMBRE_GIG_MIN_LENGTH)
-    return `Mínimo ${NOMBRE_GIG_MIN_LENGTH} caracteres`;
+  if (v.trim().length < NOMBRE_GIG_MIN_LENGTH) return `Mínimo ${NOMBRE_GIG_MIN_LENGTH} caracteres`;
   return undefined;
 }
 
@@ -91,9 +88,7 @@ export default function CrearGigScreen() {
   const [paquetes, setPaquetes] = useState<PaqueteForm[]>([
     { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
   ]);
-  const [errores, setErrores] = useState<ErroresForm>(() =>
-    inicializarErrores(1)
-  );
+  const [errores, setErrores] = useState<ErroresForm>(() => inicializarErrores(1));
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
@@ -110,21 +105,14 @@ export default function CrearGigScreen() {
     setErrores((prev) => ({ ...prev, descripcion: validarDescripcion(v) }));
   }
 
-  function actualizarPaquete(
-    index: number,
-    campo: keyof PaqueteForm,
-    valor: string
-  ) {
-    const nuevos = paquetes.map((p, i) =>
-      i === index ? { ...p, [campo]: valor } : p
-    );
+  function actualizarPaquete(index: number, campo: keyof PaqueteForm, valor: string) {
+    const nuevos = paquetes.map((p, i) => (i === index ? { ...p, [campo]: valor } : p));
     setPaquetes(nuevos);
 
     const nuevoError = { ...errores.paquetes[index] };
     if (campo === 'nombre') nuevoError.nombre = validarPaqueteNombre(valor);
     if (campo === 'precio') nuevoError.precio = validarPaquetePrecio(valor);
-    if (campo === 'diasEntrega')
-      nuevoError.diasEntrega = validarPaqueteDias(valor);
+    if (campo === 'diasEntrega') nuevoError.diasEntrega = validarPaqueteDias(valor);
 
     const nuevosErrores = [...errores.paquetes];
     nuevosErrores[index] = nuevoError;
@@ -140,10 +128,7 @@ export default function CrearGigScreen() {
   }
 
   function agregarPaquete() {
-    setPaquetes([
-      ...paquetes,
-      { nombre: '', descripcion: '', precio: '', diasEntrega: '' },
-    ]);
+    setPaquetes([...paquetes, { nombre: '', descripcion: '', precio: '', diasEntrega: '' }]);
     setErrores((prev) => ({
       ...prev,
       paquetes: [...prev.paquetes, {}],
@@ -161,17 +146,14 @@ export default function CrearGigScreen() {
   function hayErrores(): boolean {
     const e = errores;
     if (e.nombre || e.descripcion) return true;
-    if (e.paquetes.some((p) => p.nombre || p.precio || p.diasEntrega))
-      return true;
+    if (e.paquetes.some((p) => p.nombre || p.precio || p.diasEntrega)) return true;
     return false;
   }
 
   function hayCamposVacios(): boolean {
     if (!nombre.trim() || !descripcion.trim()) return true;
     if (paquetes.length === 0) return true;
-    return paquetes.some(
-      (p) => !p.nombre.trim() || !p.precio || !p.diasEntrega
-    );
+    return paquetes.some((p) => !p.nombre.trim() || !p.precio || !p.diasEntrega);
   }
 
   async function handleSubmit() {
@@ -195,8 +177,7 @@ export default function CrearGigScreen() {
       await crearGig(body);
       setToast({ message: '¡Gig publicado!', variant: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      Alert.alert('Error al publicar', message);
+      Alert.alert('Error al publicar', getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -204,10 +185,7 @@ export default function CrearGigScreen() {
 
   return (
     <ScreenWrapper>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <CustomText variant="h2" style={styles.title}>
           Crear Nuevo Gig
         </CustomText>
@@ -220,11 +198,7 @@ export default function CrearGigScreen() {
           error={errores.nombre}
         />
 
-        <CustomText
-          variant="caption"
-          color="textSecondary"
-          style={styles.categoriaLabel}
-        >
+        <CustomText variant="caption" color="textSecondary" style={styles.categoriaLabel}>
           Categoría
         </CustomText>
         <ScrollView
@@ -238,15 +212,9 @@ export default function CrearGigScreen() {
               <Pressable
                 key={cat.id}
                 onPress={() => setIdCategoria(cat.id)}
-                style={[
-                  styles.chip,
-                  seleccionada ? styles.chipSelected : styles.chipInactive,
-                ]}
+                style={[styles.chip, seleccionada ? styles.chipSelected : styles.chipInactive]}
               >
-                <CustomText
-                  variant="caption"
-                  color={seleccionada ? 'white' : 'textSecondary'}
-                >
+                <CustomText variant="caption" color={seleccionada ? 'white' : 'textSecondary'}>
                   {cat.nombre}
                 </CustomText>
               </Pressable>

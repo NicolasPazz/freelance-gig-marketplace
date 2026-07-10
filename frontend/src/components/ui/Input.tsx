@@ -12,11 +12,7 @@ export function Input({ label, error, style, ...rest }: InputProps) {
   return (
     <View style={styles.container}>
       {label && (
-        <CustomText
-          variant="caption"
-          color="textSecondary"
-          style={styles.label}
-        >
+        <CustomText variant="caption" color="textSecondary" style={styles.label}>
           {label}
         </CustomText>
       )}

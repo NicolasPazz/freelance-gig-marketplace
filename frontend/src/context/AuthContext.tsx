@@ -23,15 +23,14 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 /**
  * Provee autenticación mock alternando entre Ana (freelancer) y Carlos (cliente).
+ * Un usuario es exclusivamente cliente O freelancer, nunca ambos.
  * Los flags `esCliente` / `esFreelancer` simplifican el renderizado condicional.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState(USUARIOS_MOCK[1]);
 
   function cambiarUsuario() {
-    setUsuario((prev) =>
-      prev.id === USUARIOS_MOCK[0].id ? USUARIOS_MOCK[1] : USUARIOS_MOCK[0]
-    );
+    setUsuario((prev) => (prev.id === USUARIOS_MOCK[0].id ? USUARIOS_MOCK[1] : USUARIOS_MOCK[0]));
   }
 
   return (

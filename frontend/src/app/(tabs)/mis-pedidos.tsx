@@ -4,21 +4,19 @@ import { router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
 import { Button } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
 import { listarPedidosCliente, cambiarEstado } from '@/api/pedido';
 import { EstadoPedido, type Pedido } from '@/types';
 import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
-function calcularDiasRestantes(
-  pedido: Pedido
-): { texto: string; color: ColorKey } | null {
-  if (pedido._estado !== 'CONFIRMADO') return null;
+function calcularDiasRestantes(pedido: Pedido): { texto: string; color: ColorKey } | null {
+  if (pedido.estado !== 'CONFIRMADO') return null;
 
-  const cambio = pedido.historialEstados?.find(
-    (h) => h.estado === 'CONFIRMADO'
-  );
+  const cambio = pedido.historialEstados?.find((h) => h.estado === 'CONFIRMADO');
   if (!cambio) return null;
 
   const fechaConfirmacion = new Date(cambio.fecha);
@@ -39,9 +37,7 @@ function calcularDiasRestantes(
     };
   if (diffDias === 0) return { texto: 'Entrega para hoy', color: 'warning' };
   return {
-    texto: `Atrasado por ${Math.abs(diffDias)} día${
-      Math.abs(diffDias) > 1 ? 's' : ''
-    }`,
+    texto: `Atrasado por ${Math.abs(diffDias)} día${Math.abs(diffDias) > 1 ? 's' : ''}`,
     color: 'error',
   };
 }
@@ -51,14 +47,19 @@ export default function MisPedidosScreen() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [cancelandoId, setCancelandoId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
   const fetchPedidos = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await listarPedidosCliente(usuario.id);
       setPedidos(data);
-    } catch {
+    } catch (err) {
       setPedidos([]);
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -71,18 +72,14 @@ export default function MisPedidosScreen() {
   );
 
   function handleCancelar(pedidoId: string) {
-    Alert.alert(
-      'Cancelar pedido',
-      '¿Estás seguro de que deseas cancelar este pedido?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Sí, cancelar',
-          style: 'destructive',
-          onPress: () => ejecutarCancelacion(pedidoId),
-        },
-      ]
-    );
+    Alert.alert('Cancelar pedido', '¿Estás seguro de que deseas cancelar este pedido?', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Sí, cancelar',
+        style: 'destructive',
+        onPress: () => ejecutarCancelacion(pedidoId),
+      },
+    ]);
   }
 
   async function ejecutarCancelacion(pedidoId: string) {
@@ -91,8 +88,7 @@ export default function MisPedidosScreen() {
       await cambiarEstado(pedidoId, EstadoPedido.CANCELADO, usuario.id);
       await fetchPedidos();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      Alert.alert('Error', message);
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setCancelandoId(null);
     }
@@ -100,8 +96,7 @@ export default function MisPedidosScreen() {
 
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
-    const puedeCancelar =
-      item._estado !== 'ENTREGADO' && item._estado !== 'CANCELADO';
+    const puedeCancelar = item.estado !== 'ENTREGADO' && item.estado !== 'CANCELADO';
 
     return (
       <View style={styles.card}>
@@ -113,16 +108,12 @@ export default function MisPedidosScreen() {
             style={[
               styles.estadoBadge,
               {
-                backgroundColor:
-                  colors[MAP_ESTADO_COLOR[item._estado] || 'secondary'] + '20',
+                backgroundColor: colors[MAP_ESTADO_COLOR[item.estado] || 'secondary'] + '20',
               },
             ]}
           >
-            <CustomText
-              variant="caption"
-              color={MAP_ESTADO_COLOR[item._estado] || 'textSecondary'}
-            >
-              {MAP_ESTADO[item._estado] || item._estado}
+            <CustomText variant="caption" color={MAP_ESTADO_COLOR[item.estado] || 'textSecondary'}>
+              {MAP_ESTADO[item.estado] || item.estado}
             </CustomText>
           </View>
         </View>
@@ -142,11 +133,7 @@ export default function MisPedidosScreen() {
         ) : null}
 
         {infoEntrega ? (
-          <CustomText
-            variant="caption"
-            color={infoEntrega.color}
-            style={styles.entregaText}
-          >
+          <CustomText variant="caption" color={infoEntrega.color} style={styles.entregaText}>
             {infoEntrega.texto}
           </CustomText>
         ) : null}
@@ -199,6 +186,12 @@ export default function MisPedidosScreen() {
             </View>
           )
         }
+      />
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
       />
     </ScreenWrapper>
   );

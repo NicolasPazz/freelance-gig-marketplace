@@ -14,12 +14,7 @@ interface ToastProps {
  * Toast auto-ocultable. Desaparece tras `duration` ms llamando a onHide.
  * Se posiciona absoluto en la parte superior de la pantalla.
  */
-export function Toast({
-  message,
-  variant = 'success',
-  duration = 2000,
-  onHide,
-}: ToastProps) {
+export function Toast({ message, variant = 'success', duration = 2000, onHide }: ToastProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onHideRef = useRef(onHide);
 
@@ -41,16 +36,8 @@ export function Toast({
   if (!message) return null;
 
   return (
-    <View
-      style={[
-        styles.toast,
-        variant === 'error' ? styles.toastError : styles.toastSuccess,
-      ]}
-    >
-      <CustomText
-        variant="bodyBold"
-        color={variant === 'error' ? 'error' : 'text'}
-      >
+    <View style={[styles.toast, variant === 'error' ? styles.toastError : styles.toastSuccess]}>
+      <CustomText variant="bodyBold" color={variant === 'error' ? 'error' : 'text'}>
         {message}
       </CustomText>
     </View>

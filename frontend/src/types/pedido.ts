@@ -11,7 +11,7 @@ export interface Pedido {
   gig: Gig;
   paquete: Paquete;
   total: number;
-  _estado: string;
+  estado: string;
   requerimientos: string;
   fechaCreacion: string;
   historialEstados: CambioEstadoPedido[];

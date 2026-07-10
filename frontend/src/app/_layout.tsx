@@ -1,10 +1,4 @@
-import {
-  Stack,
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-  usePathname,
-} from 'expo-router';
+import { Stack, DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
@@ -20,13 +14,9 @@ function UserSwitcher() {
   if (RUTAS_OCULTAS_SWITCHER.some((r) => pathname.startsWith(r))) return null;
 
   return (
-    <Pressable
-      onPress={cambiarUsuario}
-      style={[styles.switcher, { top: insets.top + spacing.sm }]}
-    >
+    <Pressable onPress={cambiarUsuario} style={[styles.switcher, { top: insets.top + spacing.sm }]}>
       <CustomText variant="caption" color="white">
-        {usuario.nombre} ·{' '}
-        {usuario.rol === 'cliente' ? 'Cliente' : 'Freelancer'}
+        {usuario.nombre} · {usuario.rol === 'cliente' ? 'Cliente' : 'Freelancer'}
       </CustomText>
     </Pressable>
   );

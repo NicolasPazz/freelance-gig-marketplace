@@ -3,16 +3,22 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ScreenWrapper } from '@/components/ui/ScreenWrapper';
 import { CustomText } from '@/components/ui/CustomText';
+import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { colors, spacing, borderRadius } from '@/theme';
 import { listarPedidosCliente, listarPedidosVendedor } from '@/api/pedido';
 import type { Pedido } from '@/types';
 import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
 export default function MensajesScreen() {
   const { usuario, esCliente } = useAuth();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
 
   const fetchPedidos = useCallback(async () => {
     setIsLoading(true);
@@ -21,8 +27,9 @@ export default function MensajesScreen() {
         ? await listarPedidosCliente(usuario.id)
         : await listarPedidosVendedor(usuario.id);
       setPedidos(data);
-    } catch {
+    } catch (err) {
       setPedidos([]);
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -35,10 +42,8 @@ export default function MensajesScreen() {
   );
 
   const ordenados = [...pedidos].sort((a, b) => {
-    const ultimoA =
-      a.mensajes[a.mensajes.length - 1]?.enviado ?? a.fechaCreacion;
-    const ultimoB =
-      b.mensajes[b.mensajes.length - 1]?.enviado ?? b.fechaCreacion;
+    const ultimoA = a.mensajes[a.mensajes.length - 1]?.enviado ?? a.fechaCreacion;
+    const ultimoB = b.mensajes[b.mensajes.length - 1]?.enviado ?? b.fechaCreacion;
     return new Date(ultimoB).getTime() - new Date(ultimoA).getTime();
   });
 
@@ -69,16 +74,12 @@ export default function MensajesScreen() {
             style={[
               styles.estadoBadge,
               {
-                backgroundColor:
-                  colors[MAP_ESTADO_COLOR[item._estado] || 'secondary'] + '20',
+                backgroundColor: colors[MAP_ESTADO_COLOR[item.estado] || 'secondary'] + '20',
               },
             ]}
           >
-            <CustomText
-              variant="caption"
-              color={MAP_ESTADO_COLOR[item._estado] || 'textSecondary'}
-            >
-              {MAP_ESTADO[item._estado] || item._estado}
+            <CustomText variant="caption" color={MAP_ESTADO_COLOR[item.estado] || 'textSecondary'}>
+              {MAP_ESTADO[item.estado] || item.estado}
             </CustomText>
           </View>
         </View>
@@ -97,11 +98,7 @@ export default function MensajesScreen() {
             {ultimoMensaje.usuario.nombre}: {ultimoMensaje.mensaje}
           </CustomText>
         ) : (
-          <CustomText
-            variant="caption"
-            color="textTertiary"
-            style={styles.lastMessage}
-          >
+          <CustomText variant="caption" color="textTertiary" style={styles.lastMessage}>
             Sin mensajes aún
           </CustomText>
         )}
@@ -131,6 +128,12 @@ export default function MensajesScreen() {
             </View>
           )
         }
+      />
+
+      <Toast
+        message={toast?.message ?? null}
+        variant={toast?.variant ?? 'success'}
+        onHide={() => setToast(null)}
       />
     </ScreenWrapper>
   );

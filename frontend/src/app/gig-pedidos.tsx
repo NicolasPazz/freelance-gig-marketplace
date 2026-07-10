@@ -11,15 +11,16 @@ import type { ColorKey } from '@/theme';
 import { obtenerPedidosGig, cambiarEstado } from '@/api/pedido';
 import { EstadoPedido, type Pedido } from '@/types';
 import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
-function calcularDiasRestantes(
-  pedido: Pedido
-): { texto: string; color: ColorKey } | null {
-  if (pedido._estado !== 'CONFIRMADO') return null;
+/**
+ * Calcula los días restantes hasta la fecha de entrega de un pedido CONFIRMADO.
+ * Retorna el texto y color según si está a tiempo, vence hoy o está atrasado.
+ */
+function calcularDiasRestantes(pedido: Pedido): { texto: string; color: ColorKey } | null {
+  if (pedido.estado !== 'CONFIRMADO') return null;
 
-  const cambio = pedido.historialEstados?.find(
-    (h) => h.estado === 'CONFIRMADO'
-  );
+  const cambio = pedido.historialEstados?.find((h) => h.estado === 'CONFIRMADO');
   if (!cambio) return null;
 
   const fechaConfirmacion = new Date(cambio.fecha);
@@ -38,16 +39,18 @@ function calcularDiasRestantes(
       texto: `⏰ Restan ${diffDias} día${diffDias > 1 ? 's' : ''} para la entrega`,
       color: 'primary',
     };
-  if (diffDias === 0)
-    return { texto: '⚠️ ¡Entrega para hoy!', color: 'warning' };
+  if (diffDias === 0) return { texto: '⚠️ ¡Entrega para hoy!', color: 'warning' };
   return {
-    texto: `🚨 Atrasado por ${Math.abs(diffDias)} día${
-      Math.abs(diffDias) > 1 ? 's' : ''
-    }`,
+    texto: `🚨 Atrasado por ${Math.abs(diffDias)} día${Math.abs(diffDias) > 1 ? 's' : ''}`,
     color: 'error',
   };
 }
 
+/**
+ * Pantalla de listado de pedidos de un Gig específico para el freelancer.
+ * Muestra cada pedido con estado, acciones disponibles (confirmar/entregar) y
+ * acceso al chat.
+ */
 export default function GigPedidosScreen() {
   const { gigId, nombre } = useLocalSearchParams<{
     gigId: string;
@@ -61,6 +64,7 @@ export default function GigPedidosScreen() {
     variant: 'success' | 'error';
   } | null>(null);
 
+  /** Carga los pedidos del Gig al montar o al cambiar el gigId. */
   useEffect(() => {
     async function fetchPedidos() {
       setIsLoading(true);
@@ -80,40 +84,29 @@ export default function GigPedidosScreen() {
     fetchPedidos();
   }, [gigId]);
 
+  /** Cambia el estado del pedido a CONFIRMADO y actualiza la lista local. */
   async function confirmarPedido(pedidoId: string) {
     try {
-      const pedidoActualizado = await cambiarEstado(
-        pedidoId,
-        EstadoPedido.CONFIRMADO,
-        usuario.id
-      );
-      setPedidos((prev) =>
-        prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p))
-      );
+      const pedidoActualizado = await cambiarEstado(pedidoId, EstadoPedido.CONFIRMADO, usuario.id);
+      setPedidos((prev) => prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p)));
       setToast({ message: 'Pedido confirmado', variant: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     }
   }
 
+  /** Cambia el estado del pedido a ENTREGADO y actualiza la lista local. */
   async function entregarPedido(pedidoId: string) {
     try {
-      const pedidoActualizado = await cambiarEstado(
-        pedidoId,
-        EstadoPedido.ENTREGADO,
-        usuario.id
-      );
-      setPedidos((prev) =>
-        prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p))
-      );
+      const pedidoActualizado = await cambiarEstado(pedidoId, EstadoPedido.ENTREGADO, usuario.id);
+      setPedidos((prev) => prev.map((p) => (p.id === pedidoId ? pedidoActualizado : p)));
       setToast({ message: 'Trabajo entregado', variant: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     }
   }
 
+  /** Renderiza una tarjeta de pedido con estado, información de entrega y acciones. */
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
 
@@ -127,16 +120,12 @@ export default function GigPedidosScreen() {
             style={[
               styles.estadoBadge,
               {
-                backgroundColor:
-                  colors[MAP_ESTADO_COLOR[item._estado] || 'secondary'] + '20',
+                backgroundColor: colors[MAP_ESTADO_COLOR[item.estado] || 'secondary'] + '20',
               },
             ]}
           >
-            <CustomText
-              variant="caption"
-              color={MAP_ESTADO_COLOR[item._estado] || 'textSecondary'}
-            >
-              {MAP_ESTADO[item._estado] || item._estado}
+            <CustomText variant="caption" color={MAP_ESTADO_COLOR[item.estado] || 'textSecondary'}>
+              {MAP_ESTADO[item.estado] || item.estado}
             </CustomText>
           </View>
         </View>
@@ -154,24 +143,20 @@ export default function GigPedidosScreen() {
         ) : null}
 
         {infoEntrega ? (
-          <CustomText
-            variant="caption"
-            color={infoEntrega.color}
-            style={styles.entregaText}
-          >
+          <CustomText variant="caption" color={infoEntrega.color} style={styles.entregaText}>
             {infoEntrega.texto}
           </CustomText>
         ) : null}
 
         <View style={styles.pedidoActions}>
-          {item._estado === 'PENDIENTE' ? (
+          {item.estado === 'PENDIENTE' ? (
             <Button
               title="Confirmar"
               onPress={() => confirmarPedido(item.id)}
               style={styles.actionButton}
             />
           ) : null}
-          {item._estado === 'CONFIRMADO' || item._estado === 'EN_REVISION' ? (
+          {item.estado === 'CONFIRMADO' || item.estado === 'EN_REVISION' ? (
             <Button
               title="Entregar"
               onPress={() => entregarPedido(item.id)}
@@ -207,11 +192,7 @@ export default function GigPedidosScreen() {
         {nombre}
       </CustomText>
       {pedidos[0]?.gig.puntaje != null ? (
-        <CustomText
-          variant="caption"
-          color="textSecondary"
-          style={styles.puntajeText}
-        >
+        <CustomText variant="caption" color="textSecondary" style={styles.puntajeText}>
           {pedidos[0].gig.puntaje > 0
             ? `⭐ ${pedidos[0].gig.puntaje.toFixed(1)}`
             : 'Sin calificaciones'}

@@ -25,15 +25,7 @@ export const ESTADOS_FINALES = ['CANCELADO'] as const;
 export const ESTADOS_CANCELABLES_CLIENTE = ['PENDIENTE', 'CONFIRMADO'] as const;
 
 /** Estados desde los que el freelancer puede cancelar (cualquier activo). */
-export const ESTADOS_CANCELABLES_FREELANCER = [
-  'PENDIENTE',
-  'CONFIRMADO',
-  'EN_REVISION',
-] as const;
+export const ESTADOS_CANCELABLES_FREELANCER = ['PENDIENTE', 'CONFIRMADO', 'EN_REVISION'] as const;
 
 /** Estados visibles como "activos" en el badge de pendientes de Mis Gigs. */
-export const ESTADOS_ACTIVOS = [
-  'PENDIENTE',
-  'CONFIRMADO',
-  'EN_REVISION',
-] as const;
+export const ESTADOS_ACTIVOS = ['PENDIENTE', 'CONFIRMADO', 'EN_REVISION'] as const;

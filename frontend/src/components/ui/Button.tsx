@@ -36,23 +36,16 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         styles[variant],
-        pressed &&
-          !isDisabled &&
-          styles[`${variant}Pressed` as keyof typeof styles],
+        pressed && !isDisabled && styles[`${variant}Pressed` as keyof typeof styles],
         isDisabled && styles.disabled,
         style as ViewStyle,
       ]}
       {...rest}
     >
       {isLoading ? (
-        <ActivityIndicator
-          color={variant === 'outline' ? colors.primary : colors.white}
-        />
+        <ActivityIndicator color={variant === 'outline' ? colors.primary : colors.white} />
       ) : (
-        <CustomText
-          variant="bodyBold"
-          color={variant === 'outline' ? 'primary' : 'white'}
-        >
+        <CustomText variant="bodyBold" color={variant === 'outline' ? 'primary' : 'white'}>
           {title}
         </CustomText>
       )}

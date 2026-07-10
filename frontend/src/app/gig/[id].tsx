@@ -13,15 +13,19 @@ import { obtenerGig } from '@/api/gig';
 import { crearPedido } from '@/api/pedido';
 import type { Gig } from '@/types';
 import { REDIRECT_DELAY_MS } from '@/constants/ui';
+import { getApiErrorMessage } from '@/utils/api-error-handler';
 
+/**
+ * Pantalla de detalle de un Gig.
+ * Permite al cliente ver la información completa del servicio (paquete, opiniones)
+ * y crear un pedido seleccionando un paquete.
+ */
 export default function GigDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { usuario } = useAuth();
   const [gig, setGig] = useState<Gig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(
-    null
-  );
+  const [selectedPaqueteId, setSelectedPaqueteId] = useState<string | null>(null);
   const [requerimientos, setRequerimientos] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState<{
@@ -29,6 +33,7 @@ export default function GigDetailScreen() {
     variant: 'success' | 'error';
   } | null>(null);
 
+  /** Carga los datos del Gig al montar o cambiar el id. */
   useEffect(() => {
     async function load() {
       setIsLoading(true);
@@ -48,16 +53,18 @@ export default function GigDetailScreen() {
     load();
   }, [id]);
 
+  /** Redirige a "Mis Pedidos" después de un pedido exitoso. */
   useEffect(() => {
     if (toast?.variant === 'success') {
-      const timer = setTimeout(
-        () => router.push('/(tabs)/mis-pedidos'),
-        REDIRECT_DELAY_MS
-      );
+      const timer = setTimeout(() => router.push('/(tabs)/mis-pedidos'), REDIRECT_DELAY_MS);
       return () => clearTimeout(timer);
     }
   }, [toast]);
 
+  /**
+   * Valida que se haya seleccionado un paquete y crea el pedido
+   * llamando a la API. Muestra toast con el resultado.
+   */
   async function handleRealizarPedido() {
     if (!selectedPaqueteId) {
       setToast({
@@ -69,16 +76,10 @@ export default function GigDetailScreen() {
 
     setIsSubmitting(true);
     try {
-      await crearPedido(
-        usuario.id,
-        id,
-        selectedPaqueteId,
-        requerimientos.trim() || undefined
-      );
+      await crearPedido(usuario.id, id, selectedPaqueteId, requerimientos.trim() || undefined);
       setToast({ message: 'Pedido realizado', variant: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido';
-      setToast({ message, variant: 'error' });
+      setToast({ message: getApiErrorMessage(err), variant: 'error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -114,10 +115,7 @@ export default function GigDetailScreen() {
 
   return (
     <ScreenWrapper>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <Button
           title="← Volver"
           variant="outline"
@@ -160,10 +158,7 @@ export default function GigDetailScreen() {
             <Pressable
               key={paquete.id}
               onPress={() => setSelectedPaqueteId(paquete.id)}
-              style={[
-                styles.paqueteCard,
-                seleccionado && styles.paqueteCardSelected,
-              ]}
+              style={[styles.paqueteCard, seleccionado && styles.paqueteCardSelected]}
             >
               <View style={styles.paqueteHeader}>
                 <View style={styles.paqueteInfo}>
@@ -188,8 +183,7 @@ export default function GigDetailScreen() {
               ) : null}
 
               <CustomText variant="caption" color="textSecondary">
-                Entrega en {paquete.diasEntrega}{' '}
-                {paquete.diasEntrega === 1 ? 'día' : 'días'}
+                Entrega en {paquete.diasEntrega} {paquete.diasEntrega === 1 ? 'día' : 'días'}
               </CustomText>
             </Pressable>
           );
@@ -212,8 +206,7 @@ export default function GigDetailScreen() {
                 </CustomText>
                 <CustomText variant="caption" color="warning">
                   {'★'.repeat(op.puntuacion)}
-                  {'☆'.repeat(PUNTUACION_MAX - op.puntuacion)}{' '}
-                  {op.puntuacion.toFixed(1)}
+                  {'☆'.repeat(PUNTUACION_MAX - op.puntuacion)} {op.puntuacion.toFixed(1)}
                 </CustomText>
               </View>
               <CustomText variant="body" color="textSecondary">
