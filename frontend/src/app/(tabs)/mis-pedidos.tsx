@@ -10,7 +10,7 @@ import { colors, spacing, borderRadius } from '@/theme';
 import type { ColorKey } from '@/theme';
 import { listarPedidosCliente, cambiarEstado } from '@/api/pedido';
 import { EstadoPedido, type Pedido } from '@/types';
-import { MAP_ESTADO, MAP_ESTADO_COLOR } from '@/constants/estados';
+import { MAP_ESTADO, MAP_ESTADO_COLOR, ESTADOS_CANCELABLES_CLIENTE } from '@/constants/estados';
 import { getApiErrorMessage } from '@/utils/api-error-handler';
 
 function calcularDiasRestantes(pedido: Pedido): { texto: string; color: ColorKey } | null {
@@ -96,7 +96,7 @@ export default function MisPedidosScreen() {
 
   function renderPedido({ item }: { item: Pedido }) {
     const infoEntrega = calcularDiasRestantes(item);
-    const puedeCancelar = item.estado !== 'ENTREGADO' && item.estado !== 'CANCELADO';
+    const puedeCancelable = ESTADOS_CANCELABLES_CLIENTE.includes(item.estado as any);
 
     return (
       <View style={styles.card}>
@@ -139,7 +139,7 @@ export default function MisPedidosScreen() {
         ) : null}
 
         <View style={styles.pedidoActions}>
-          {puedeCancelar ? (
+          {puedeCancelable ? (
             <Button
               title="Cancelar"
               variant="outline"
@@ -150,7 +150,7 @@ export default function MisPedidosScreen() {
           ) : null}
           <Button
             title="Ir al Chat"
-            variant={puedeCancelar ? 'primary' : 'outline'}
+            variant={puedeCancelable ? 'primary' : 'outline'}
             onPress={() =>
               router.push({
                 pathname: '/pedido/[id]/chat',
