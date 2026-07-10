@@ -51,24 +51,10 @@ export class GigService {
     }
 
     const paquetes = dto.paquetes.map(
-      (p) =>
-        new Paquete(
-          randomUUID(),
-          p.nombre,
-          p.descripcion,
-          p.precio,
-          p.diasEntrega
-        )
+      (p) => new Paquete(randomUUID(), p.nombre, p.descripcion, p.precio, p.diasEntrega)
     );
 
-    const gig = new Gig(
-      randomUUID(),
-      dto.nombre,
-      dto.descripcion,
-      categoria,
-      paquetes,
-      vendedor
-    );
+    const gig = new Gig(randomUUID(), dto.nombre, dto.descripcion, categoria, paquetes, vendedor);
 
     if (dto.multimedia) {
       gig.multimedia = dto.multimedia;
@@ -83,10 +69,6 @@ export class GigService {
       throw new AppError('El Gig solicitado no existe', 404);
     }
     return gig;
-  }
-
-  async listarGigs(): Promise<Gig[]> {
-    return this.gigRepo.obtenerTodos();
   }
 
   async buscarGigs(

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/app-error';
 import { EstadoPedido } from '../models/EstadoPedido';
 import type { PedidoService } from '../services/pedido.service';
+import { toPedidoResponse } from '../mappers/pedido.mapper';
 
 /**
  * Handlers HTTP para el recurso /api/pedidos.
@@ -10,11 +11,107 @@ import type { PedidoService } from '../services/pedido.service';
 export class PedidoController {
   constructor(private readonly pedidoService: PedidoService) {}
 
-  crearPedido = async (
+  // ─── Lectura por propietario ─────────────────────────────────────────────
+
+  /**
+   * GET /api/pedidos/cliente/:clienteId — Listar pedidos de un cliente.
+   *
+   * @param {string} clienteId - ID del cliente (path).
+   * @returns 200 con la lista de pedidos (PedidoResponseDto[]).
+   */
+  listarPedidosPorCliente = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    try {
+      const clienteId = req.params.clienteId as string;
+      const pedidos = await this.pedidoService.listarPedidosPorCliente(clienteId);
+      res.json(pedidos.map(toPedidoResponse));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * GET /api/pedidos/vendedor/:vendedorId — Listar pedidos de un vendedor.
+   *
+   * @param {string} vendedorId - ID del vendedor (path).
+   * @returns 200 con la lista de pedidos (PedidoResponseDto[]).
+   */
+  listarPedidosPorVendedor = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const vendedorId = req.params.vendedorId as string;
+      const pedidos = await this.pedidoService.obtenerPedidosDeVendedor(vendedorId);
+      res.json(pedidos.map(toPedidoResponse));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * GET /api/pedidos/gig/:gigId — Listar pedidos de un gig.
+   *
+   * @param {string} gigId - ID del gig (path).
+   * @returns 200 con la lista de pedidos (PedidoResponseDto[]).
+   */
+  listarPedidosPorGig = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const gigId = req.params.gigId as string;
+      const pedidos = await this.pedidoService.obtenerPedidosDeGig(gigId);
+      res.json(pedidos.map(toPedidoResponse));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * GET /api/pedidos/count/:vendedorId — Contar pedidos de un vendedor agrupados por gig.
+   *
+   * - Sin filtro de estado: cuenta pedidos activos (PENDIENTE + CONFIRMADO + EN_REVISION).
+   * - Con ?estado=X: cuenta solo pedidos en ese estado exacto.
+   *
+   * @param {string} vendedorId - ID del vendedor (path).
+   * @query {string} [estado]   - Estado de pedido a filtrar.
+   * @returns 200 con array de { gigId, pendientes }.
+   */
+  contarPedidos = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const vendedorId = req.params.vendedorId as string;
+      const estadoParam = typeof req.query.estado === 'string' ? req.query.estado : undefined;
+
+      let estado: EstadoPedido | undefined;
+
+      if (estadoParam) {
+        if (!Object.values(EstadoPedido).includes(estadoParam as EstadoPedido)) {
+          throw new AppError('El estado especificado no es válido', 400);
+        }
+        estado = estadoParam as EstadoPedido;
+      }
+
+      const conteo = await this.pedidoService.contarPedidosPorVendedor(vendedorId, estado);
+      res.json(conteo);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ─── Escritura ───────────────────────────────────────────────────────────
+
+  /**
+   * POST /api/pedidos — Crear un nuevo pedido.
+   *
+   * @body {string} clienteId - ID del cliente que realiza el pedido.
+   * @body {string} gigId     - ID del gig asociado.
+   * @body {string} paqueteId - ID del paquete elegido.
+   * @body {string} [requerimientos] - Descripción opcional de lo que el cliente necesita.
+   * @returns 201 con el pedido creado (PedidoResponseDto).
+   */
+  crearPedido = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { clienteId, gigId, paqueteId, requerimientos } = req.body;
 
@@ -35,126 +132,25 @@ export class PedidoController {
         typeof requerimientos === 'string' ? requerimientos : undefined
       );
 
-      res.status(201).json(pedido);
+      res.status(201).json(toPedidoResponse(pedido));
     } catch (error) {
       next(error);
     }
   };
 
-  listarPedidosPorCliente = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const clienteId =
-        typeof req.query.clienteId === 'string'
-          ? req.query.clienteId
-          : undefined;
-
-      if (!clienteId) {
-        throw new AppError('El parámetro clienteId es obligatorio', 400);
-      }
-
-      const pedidos =
-        await this.pedidoService.listarPedidosPorCliente(clienteId);
-      res.json(pedidos);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  listarPedidosPorClienteParams = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const clienteId = req.params.clienteId as string | undefined;
-
-      if (!clienteId) {
-        throw new AppError('El ID del cliente es obligatorio', 400);
-      }
-
-      const pedidos =
-        await this.pedidoService.listarPedidosPorCliente(clienteId);
-      res.json(pedidos);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  contarPendientesVendedor = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const vendedorId = req.params.vendedorId as string;
-
-      if (!vendedorId) {
-        throw new AppError('El ID del vendedor es obligatorio', 400);
-      }
-
-      const conteo =
-        await this.pedidoService.contarPendientesDeVendedor(vendedorId);
-      res.json(conteo);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  obtenerPedidosPorGig = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const gigId = req.params.gigId as string;
-
-      if (!gigId) {
-        throw new AppError('El ID del Gig es obligatorio', 400);
-      }
-
-      const pedidos = await this.pedidoService.obtenerPedidosDeGig(gigId);
-      res.json(pedidos);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  obtenerPedidosPorVendedor = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const vendedorId = req.params.vendedorId as string;
-
-      if (!vendedorId) {
-        throw new AppError('El ID del vendedor es obligatorio', 400);
-      }
-
-      const pedidos =
-        await this.pedidoService.obtenerPedidosDeVendedor(vendedorId);
-      res.json(pedidos);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  enviarMensaje = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  /**
+   * POST /api/pedidos/:id/mensajes — Enviar un mensaje en un pedido.
+   *
+   * @param {string} id - ID del pedido (path).
+   * @body  {string} usuarioId - ID del usuario que envía el mensaje.
+   * @body  {string} texto     - Contenido del mensaje.
+   * @returns 201 con el pedido actualizado (PedidoResponseDto).
+   */
+  enviarMensaje = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const pedidoId = req.params.id as string;
       const { usuarioId, texto } = req.body;
 
-      if (!pedidoId) {
-        throw new AppError('El ID del pedido es obligatorio', 400);
-      }
       if (!usuarioId || typeof usuarioId !== 'string') {
         throw new AppError('El ID del usuario es obligatorio', 400);
       }
@@ -162,67 +158,59 @@ export class PedidoController {
         throw new AppError('El texto del mensaje es obligatorio', 400);
       }
 
-      const pedido = await this.pedidoService.enviarMensaje(
-        pedidoId,
-        usuarioId,
-        texto
-      );
-      res.status(201).json(pedido);
+      const pedido = await this.pedidoService.enviarMensaje(pedidoId, usuarioId, texto);
+      res.status(201).json(toPedidoResponse(pedido));
     } catch (error) {
       next(error);
     }
   };
 
-  evaluarPedido = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  /**
+   * POST /api/pedidos/:id/evaluar — Evaluar un pedido completado.
+   *
+   * @param {string} id - ID del pedido (path).
+   * @body  {string} usuarioId   - ID del cliente que evalúa.
+   * @body  {number} puntuacion  - Puntuación del 1 al 5.
+   * @body  {string} detalle     - Descripción de la experiencia.
+   * @returns 200 con el pedido actualizado (PedidoResponseDto).
+   */
+  evaluarPedido = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const id = req.params.id as string;
       const { usuarioId, puntuacion, detalle } = req.body;
 
-      if (!id) {
-        throw new AppError('El ID del pedido es obligatorio', 400);
-      }
       if (!usuarioId || typeof usuarioId !== 'string') {
         throw new AppError('El ID del usuario es obligatorio', 400);
       }
       if (typeof puntuacion !== 'number') {
-        throw new AppError(
-          'La puntuación es obligatoria y debe ser un número',
-          400
-        );
+        throw new AppError('La puntuación es obligatoria y debe ser un número', 400);
       }
       if (!detalle || typeof detalle !== 'string') {
         throw new AppError('El detalle de la opinión es obligatorio', 400);
       }
 
-      const pedido = await this.pedidoService.evaluarPedido(
-        id,
-        usuarioId,
-        puntuacion,
-        detalle
-      );
+      const pedido = await this.pedidoService.evaluarPedido(id, usuarioId, puntuacion, detalle);
 
-      res.json(pedido);
+      res.json(toPedidoResponse(pedido));
     } catch (error) {
       next(error);
     }
   };
 
-  cambiarEstadoPedido = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  // ─── Cambios de estado ───────────────────────────────────────────────────
+
+  /**
+   * PATCH /api/pedidos/:id/estado — Cambiar el estado de un pedido.
+   *
+   * @param {string} id - ID del pedido (path).
+   * @body  {string} nuevoEstado - Nuevo estado (debe ser un valor válido de EstadoPedido).
+   * @body  {string} usuarioId   - ID del usuario que realiza el cambio.
+   * @returns 200 con el pedido actualizado (PedidoResponseDto).
+   */
+  cambiarEstadoPedido = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const id = req.params.id as string;
       const { nuevoEstado, usuarioId } = req.body;
-
-      if (!id) {
-        throw new AppError('El ID del pedido es obligatorio', 400);
-      }
 
       if (!Object.values(EstadoPedido).includes(nuevoEstado)) {
         throw new AppError('El estado especificado no es válido', 400);
@@ -238,7 +226,7 @@ export class PedidoController {
         usuarioId
       );
 
-      res.json(pedido);
+      res.json(toPedidoResponse(pedido));
     } catch (error) {
       next(error);
     }

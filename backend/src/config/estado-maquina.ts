@@ -3,9 +3,7 @@ import { EstadoPedido } from '../models/EstadoPedido';
 /**
  * Estados desde los cuales NO se permite ninguna transición.
  */
-export const ESTADOS_FINALES: readonly EstadoPedido[] = [
-  EstadoPedido.CANCELADO,
-];
+export const ESTADOS_FINALES: readonly EstadoPedido[] = [EstadoPedido.CANCELADO];
 
 /**
  * Etiqueta legible para cada estado (uso en UI / logs).

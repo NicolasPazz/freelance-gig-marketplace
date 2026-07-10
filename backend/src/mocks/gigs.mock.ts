@@ -17,13 +17,7 @@ export const GIGS_MOCK: Gig[] = [
     cat2,
     [
       new Paquete('pkg-2a', 'Simple', '1 sección, HTML + CSS', 15000, 5),
-      new Paquete(
-        'pkg-2b',
-        'Profesional',
-        'Hasta 5 secciones + formulario',
-        35000,
-        10
-      ),
+      new Paquete('pkg-2b', 'Profesional', 'Hasta 5 secciones + formulario', 35000, 10),
     ],
     ana
   ),
@@ -33,13 +27,7 @@ export const GIGS_MOCK: Gig[] = [
     'Edición profesional de videos cortos optimizados para TikTok, Reels y YouTube Shorts.',
     cat5,
     [
-      new Paquete(
-        'pkg-5a',
-        'Clip Rápido',
-        'Video de hasta 30 segundos',
-        10000,
-        2
-      ),
+      new Paquete('pkg-5a', 'Clip Rápido', 'Video de hasta 30 segundos', 10000, 2),
       new Paquete(
         'pkg-5b',
         'Video Completo',

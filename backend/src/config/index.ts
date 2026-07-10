@@ -7,10 +7,7 @@ export const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 /** Implementación de repositorio activa: 'in-memory' | (futuro: 'postgres') */
 export const REPOSITORY_IMPL = process.env.REPOSITORY_IMPL || 'in-memory';
 
-function parseBooleanEnv(
-  value: string | undefined,
-  defaultValue: boolean
-): boolean {
+function parseBooleanEnv(value: string | undefined, defaultValue: boolean): boolean {
   if (value == null) {
     return defaultValue;
   }

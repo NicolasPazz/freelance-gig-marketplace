@@ -103,8 +103,7 @@ export const PEDIDOS_SEED: PedidoSeed[] = [
     clienteId: 'user-2',
     gigId: 'gig-2',
     paqueteIdx: 1,
-    requerimientos:
-      'Landing con foco en captación de leads. Te dejo libertad creativa.',
+    requerimientos: 'Landing con foco en captación de leads. Te dejo libertad creativa.',
     pasos: [
       {
         type: 'transicion',
@@ -149,15 +148,13 @@ export const PEDIDOS_SEED: PedidoSeed[] = [
       },
       {
         type: 'opinion',
-        texto:
-          'La entrega de edición de video para redes estuvo muy bien resuelta y a tiempo.',
+        texto: 'La entrega de edición de video para redes estuvo muy bien resuelta y a tiempo.',
         puntuacion: 5,
       },
       {
         type: 'mensaje',
         usuarioId: 'user-3',
-        texto:
-          'Dejé una evaluación de 5 estrellas. Ya no es posible solicitar revisión.',
+        texto: 'Dejé una evaluación de 5 estrellas. Ya no es posible solicitar revisión.',
       },
     ],
   },
@@ -186,15 +183,13 @@ export const PEDIDOS_SEED: PedidoSeed[] = [
       },
       {
         type: 'opinion',
-        texto:
-          'La entrega de landing page para tu negocio estuvo muy bien resuelta y a tiempo.',
+        texto: 'La entrega de landing page para tu negocio estuvo muy bien resuelta y a tiempo.',
         puntuacion: 4,
       },
       {
         type: 'mensaje',
         usuarioId: 'user-4',
-        texto:
-          'Dejé una evaluación de 4 estrellas. Ya no es posible solicitar revisión.',
+        texto: 'Dejé una evaluación de 4 estrellas. Ya no es posible solicitar revisión.',
       },
     ],
   },
@@ -223,15 +218,13 @@ export const PEDIDOS_SEED: PedidoSeed[] = [
       },
       {
         type: 'opinion',
-        texto:
-          'La entrega de traducción profesional en-es estuvo muy bien resuelta y a tiempo.',
+        texto: 'La entrega de traducción profesional en-es estuvo muy bien resuelta y a tiempo.',
         puntuacion: 5,
       },
       {
         type: 'mensaje',
         usuarioId: 'user-5',
-        texto:
-          'Dejé una evaluación de 5 estrellas. Ya no es posible solicitar revisión.',
+        texto: 'Dejé una evaluación de 5 estrellas. Ya no es posible solicitar revisión.',
       },
     ],
   },

@@ -15,7 +15,12 @@ import type { GigRepository } from '../repositories/gig.repository';
 import type { PedidoRepository } from '../repositories/pedido.repository';
 import type { UsuarioRepository } from '../repositories/usuario.repository';
 
+/**
+ * Servicio de pedidos. Concentra toda la lógica de negocio de órdenes:
+ * creación, máquina de estados, mensajería y evaluación.
+ */
 export class PedidoService {
+  /** @param pedidoRepo repositorio de pedidos, @param gigRepo repositorio de gigs, @param usuarioRepo repositorio de usuarios */
   constructor(
     private readonly pedidoRepo: PedidoRepository,
     private readonly gigRepo: GigRepository,
@@ -23,7 +28,8 @@ export class PedidoService {
   ) {}
 
   /**
-   * Crea un nuevo pedido validando que cliente, gig y paquete existan.
+   * Crea un nuevo pedido. Valida que cliente, gig y paquete existan,
+   * que el paquete pertenezca al gig, y asigna el precio y estado PENDIENTE.
    */
   async crearPedido(
     clienteId: string,
@@ -62,6 +68,7 @@ export class PedidoService {
     return this.pedidoRepo.crear(pedido);
   }
 
+  /** Devuelve todos los pedidos realizados por un cliente. */
   async listarPedidosPorCliente(clienteId: string): Promise<Pedido[]> {
     const cliente = await this.usuarioRepo.obtenerPorId(clienteId);
     if (!cliente) {
@@ -70,23 +77,28 @@ export class PedidoService {
     return this.pedidoRepo.obtenerPorCliente(clienteId);
   }
 
+  /** Devuelve todos los pedidos asociados a un gig. */
   async obtenerPedidosDeGig(gigId: string): Promise<Pedido[]> {
     return this.pedidoRepo.obtenerPedidosPorGig(gigId);
   }
 
   /**
-   * Agrupa pedidos activos (PENDIENTE + CONFIRMADO) de un vendedor por Gig,
-   * para mostrar contadores en la pantalla de "Mis Gigs".
+   * Agrupa pedidos de un vendedor por Gig y cuenta cuántos coinciden con
+   * el filtro de estado.
+   *
+   * - Sin filtro: cuenta pedidos en estados activos (PENDIENTE + CONFIRMADO + EN_REVISION).
+   * - Con filtro: cuenta solo pedidos en el estado exacto indicado.
    */
-  async contarPendientesDeVendedor(
-    vendedorId: string
+  async contarPedidosPorVendedor(
+    vendedorId: string,
+    estado?: EstadoPedido
   ): Promise<{ gigId: string; pendientes: number }[]> {
     const pedidos = await this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
     const agrupado = new Map<string, number>();
+    const estadosFiltro = estado ? [estado] : ESTADOS_ACTIVOS;
 
     for (const p of pedidos) {
-      const esActivo = ESTADOS_ACTIVOS.includes(p.estado);
-      if (esActivo) {
+      if (estadosFiltro.includes(p.estado)) {
         agrupado.set(p.gig.id, (agrupado.get(p.gig.id) ?? 0) + 1);
       }
     }
@@ -97,19 +109,16 @@ export class PedidoService {
     }));
   }
 
+  /** Devuelve todos los pedidos en los que el vendedor es el dueño del gig. */
   async obtenerPedidosDeVendedor(vendedorId: string): Promise<Pedido[]> {
     return this.pedidoRepo.obtenerPedidosPorVendedor(vendedorId);
   }
 
   /**
-   * Agrega un mensaje a un pedido. Solo el cliente o el vendedor pueden
-   * enviar mensajes en ese hilo.
+   * Agrega un mensaje a un pedido. Valida que el usuario sea parte del pedido
+   * (cliente o vendedor) y que el texto cumpla la longitud mínima.
    */
-  async enviarMensaje(
-    pedidoId: string,
-    usuarioId: string,
-    texto: string
-  ): Promise<Pedido> {
+  async enviarMensaje(pedidoId: string, usuarioId: string, texto: string): Promise<Pedido> {
     const pedido = await this.pedidoRepo.obtenerPorId(pedidoId);
     if (!pedido) {
       throw new AppError('El pedido no existe', 404);
@@ -124,14 +133,8 @@ export class PedidoService {
       throw new AppError('El usuario especificado no existe', 404);
     }
 
-    if (
-      usuario.id !== pedido.cliente.id &&
-      usuario.id !== pedido.gig.vendedor.id
-    ) {
-      throw new AppError(
-        'No tienes permisos para enviar mensajes en este pedido.',
-        403
-      );
+    if (usuario.id !== pedido.cliente.id && usuario.id !== pedido.gig.vendedor.id) {
+      throw new AppError('No tienes permisos para enviar mensajes en este pedido.', 403);
     }
 
     const mensaje = new Mensaje(randomUUID(), usuario, texto.trim());
@@ -140,9 +143,10 @@ export class PedidoService {
   }
 
   /**
-   * Evalúa un pedido entregado. Solo el cliente puede hacerlo, una única vez
-   * por pedido. La opinión se persiste tanto en el pedido como en el gig
-   * (para calcular el promedio de puntaje).
+   * Evalúa un pedido entregado. Valida que solo el cliente pueda evaluar,
+   * que el estado sea ENTREGADO, que no exista evaluación previa, y que
+   * la puntuación y detalle cumplan los requisitos. La opinión se persiste
+   * tanto en el pedido como en el gig (para el promedio de puntaje).
    */
   async evaluarPedido(
     pedidoId: string,
@@ -237,10 +241,7 @@ export class PedidoService {
       nuevoEstado === EstadoPedido.EN_REVISION &&
       pedido.opinion
     ) {
-      throw new AppError(
-        'No se puede solicitar revisión después de evaluar el pedido.',
-        400
-      );
+      throw new AppError('No se puede solicitar revisión después de evaluar el pedido.', 400);
     }
 
     const usuario = await this.usuarioRepo.obtenerPorId(usuarioId);
@@ -248,10 +249,7 @@ export class PedidoService {
       throw new AppError('El usuario especificado no existe', 404);
     }
 
-    if (
-      usuario.id !== pedido.cliente.id &&
-      usuario.id !== pedido.gig.vendedor.id
-    ) {
+    if (usuario.id !== pedido.cliente.id && usuario.id !== pedido.gig.vendedor.id) {
       throw new AppError('No tienes permisos para modificar este pedido.', 403);
     }
 
@@ -259,14 +257,7 @@ export class PedidoService {
     const esFreelancer = usuario.id === pedido.gig.vendedor.id;
     const estadoActual = pedido.estado;
 
-    if (
-      !this.validarTransicion(
-        estadoActual,
-        nuevoEstado,
-        esCliente,
-        esFreelancer
-      )
-    ) {
+    if (!this.validarTransicion(estadoActual, nuevoEstado, esCliente, esFreelancer)) {
       throw new AppError('Transición de estado no permitida.', 400);
     }
 
@@ -284,6 +275,12 @@ export class PedidoService {
     return this.pedidoRepo.actualizar(pedido);
   }
 
+  /**
+   * Valida la transición de estado según la máquina de estados.
+   * PENDIENTE→CONFIRMADO (freelancer), PENDIENTE/CONFIRMADO→CANCELADO (ambos),
+   * CONFIRMADO→ENTREGADO (freelancer), ENTREGADO→EN_REVISION (cliente),
+   * EN_REVISION→ENTREGADO (freelancer).
+   */
   private validarTransicion(
     actual: EstadoPedido,
     nuevo: EstadoPedido,
@@ -314,6 +311,7 @@ export class PedidoService {
     }
   }
 
+  /** Genera un mensaje de sistema legible que describe la transición de estado. */
   private generarMensajeTransicion(
     nombreCompleto: string,
     actual: EstadoPedido,

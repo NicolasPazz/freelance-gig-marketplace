@@ -13,10 +13,6 @@ export class InMemoryGigRepository implements GigRepository {
     return this.gigs.find((g) => g.id === id) ?? null;
   }
 
-  async obtenerTodos(): Promise<Gig[]> {
-    return [...this.gigs];
-  }
-
   async buscar(
     query?: string,
     idCategoria?: string,
@@ -36,9 +32,7 @@ export class InMemoryGigRepository implements GigRepository {
     if (query) {
       const lower = query.toLowerCase();
       resultados = resultados.filter(
-        (g) =>
-          g.nombre.toLowerCase().includes(lower) ||
-          g.descripcion.toLowerCase().includes(lower)
+        (g) => g.nombre.toLowerCase().includes(lower) || g.descripcion.toLowerCase().includes(lower)
       );
     }
 

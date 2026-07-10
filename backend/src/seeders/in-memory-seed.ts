@@ -56,14 +56,7 @@ async function seedPedido(
 
   const paquete = gig.paquetes[seed.paqueteIdx];
 
-  const pedido = new Pedido(
-    seed.id,
-    cliente,
-    gig,
-    paquete,
-    paquete.precio,
-    EstadoPedido.PENDIENTE
-  );
+  const pedido = new Pedido(seed.id, cliente, gig, paquete, paquete.precio, EstadoPedido.PENDIENTE);
   pedido.requerimientos = seed.requerimientos;
 
   for (const paso of seed.pasos) {
@@ -76,13 +69,7 @@ async function seedPedido(
       if (!usuario) throw new Error(`Usuario no encontrado: ${paso.usuarioId}`);
       pedido.agregarMensaje(new Mensaje(randomUUID(), usuario, paso.texto));
     } else if (paso.type === 'opinion') {
-      const opinion = new Opinion(
-        randomUUID(),
-        cliente,
-        gig,
-        paso.texto,
-        paso.puntuacion
-      );
+      const opinion = new Opinion(randomUUID(), cliente, gig, paso.texto, paso.puntuacion);
       pedido.opinion = opinion;
       gig.opiniones.push(opinion);
     }

@@ -53,16 +53,16 @@ Screens → API Layer (src/api/) → HTTP → Backend
 
 ### Pedidos
 
-| Método  | Ruta                                           | Descripción          |
-| ------- | ---------------------------------------------- | -------------------- |
-| `POST`  | `/api/pedidos`                                 | Crear pedido         |
-| `GET`   | `/api/pedidos/cliente/:clienteId`              | Pedidos del cliente  |
-| `GET`   | `/api/pedidos/vendedor/:vendedorId`            | Pedidos del vendedor |
-| `GET`   | `/api/pedidos/gig/:gigId`                      | Pedidos de un Gig    |
-| `GET`   | `/api/pedidos/pendientes/vendedor/:vendedorId` | Contar pendientes    |
-| `PATCH` | `/api/pedidos/:id/estado`                      | Cambiar estado       |
-| `POST`  | `/api/pedidos/:id/mensajes`                    | Enviar mensaje       |
-| `POST`  | `/api/pedidos/:id/evaluar`                     | Evaluar pedido       |
+| Método  | Ruta                                 | Descripción                                   |
+| ------- | ------------------------------------ | --------------------------------------------- |
+| `POST`  | `/api/pedidos`                       | Crear pedido                                  |
+| `GET`   | `/api/pedidos/cliente/:clienteId`    | Pedidos del cliente                           |
+| `GET`   | `/api/pedidos/vendedor/:vendedorId`  | Pedidos del vendedor                          |
+| `GET`   | `/api/pedidos/gig/:gigId`            | Pedidos de un Gig                             |
+| `GET`   | `/api/pedidos/count/:vendedorId`     | Contar por Gig (?estado= opcional)            |
+| `PATCH` | `/api/pedidos/:id/estado`            | Cambiar estado                                |
+| `POST`  | `/api/pedidos/:id/mensajes`          | Enviar mensaje                                |
+| `POST`  | `/api/pedidos/:id/evaluar`           | Evaluar pedido                                |
 
 ## Screens
 
