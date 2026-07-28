@@ -1,6 +1,34 @@
-# Al Do It — Freelance Gig Marketplace
+# Freelance Gig Marketplace
 
-Plataforma de conexión entre **freelancers** y **clientes** para la contratación de servicios freelance (diseño, desarrollo, marketing, etc.).
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)]()
+[![Stack](https://img.shields.io/badge/React_Native-Expo_Router_57-6B3FA0?logo=expo)]()
+[![Stack](https://img.shields.io/badge/Backend-Express_TypeScript-3178C6?logo=typescript)]()
+[![License](https://img.shields.io/badge/license-MIT-green.svg)]()
+
+Plataforma mobile para conectar **freelancers** y **clientes** en la contratación de servicios freelance (diseño, desarrollo, marketing, etc.).
+
+---
+
+## Tabla de Contenidos
+
+- [Freelance Gig Marketplace](#freelance-gig-marketplace)
+  - [Tabla de Contenidos](#tabla-de-contenidos)
+  - [Stack](#stack)
+  - [Arquitectura](#arquitectura)
+    - [Backend (capas con DIP)](#backend-capas-con-dip)
+    - [Frontend (Expo Router + API tipada)](#frontend-expo-router--api-tipada)
+  - [Dominio](#dominio)
+  - [Endpoints](#endpoints)
+    - [Gigs](#gigs)
+    - [Pedidos](#pedidos)
+  - [Screens](#screens)
+  - [Empezar](#empezar)
+  - [Scripts](#scripts)
+  - [Mock Auth](#mock-auth)
+  - [Features](#features)
+  - [Licencia](#licencia)
+
+---
 
 ## Stack
 
@@ -36,10 +64,10 @@ Screens → API Layer (src/api/) → HTTP → Backend
 
 ## Dominio
 
-- **Gig:** Servicio publicado por un freelancer con nombre, descripción, categoría, paquetes (precio, plazo) y opiniones
-- **Pedido:** Contratación de 5 estados: `PENDIENTE → CONFIRMADO → EN_REVISION ⇄ ENTREGADO`, más `CANCELADO`
-- **Mensajería:** Chat bidireccional integrado en cada pedido
-- **Opiniones:** Evaluación con puntuación 1-5 que recalcula el promedio del Gig automáticamente
+- **Gig** — Servicio publicado por un freelancer con nombre, descripción, categoría, paquetes (precio, plazo) y opiniones.
+- **Pedido** — Contratación con 5 estados: `PENDIENTE → CONFIRMADO → EN_REVISION ⇄ ENTREGADO`, más `CANCELADO`.
+- **Mensajería** — Chat bidireccional integrado en cada pedido.
+- **Opiniones** — Evaluación 1-5 que recalcula el promedio del Gig automáticamente.
 
 ## Endpoints
 
@@ -53,16 +81,16 @@ Screens → API Layer (src/api/) → HTTP → Backend
 
 ### Pedidos
 
-| Método  | Ruta                                 | Descripción                                   |
-| ------- | ------------------------------------ | --------------------------------------------- |
-| `POST`  | `/api/pedidos`                       | Crear pedido                                  |
-| `GET`   | `/api/pedidos/cliente/:clienteId`    | Pedidos del cliente                           |
-| `GET`   | `/api/pedidos/vendedor/:vendedorId`  | Pedidos del vendedor                          |
-| `GET`   | `/api/pedidos/gig/:gigId`            | Pedidos de un Gig                             |
-| `GET`   | `/api/pedidos/count/:vendedorId`     | Contar por Gig (?estado= opcional)            |
-| `PATCH` | `/api/pedidos/:id/estado`            | Cambiar estado                                |
-| `POST`  | `/api/pedidos/:id/mensajes`          | Enviar mensaje                                |
-| `POST`  | `/api/pedidos/:id/evaluar`           | Evaluar pedido                                |
+| Método  | Ruta                                | Descripción                        |
+| ------- | ----------------------------------- | ---------------------------------- |
+| `POST`  | `/api/pedidos`                      | Crear pedido                       |
+| `GET`   | `/api/pedidos/cliente/:clienteId`   | Pedidos del cliente                |
+| `GET`   | `/api/pedidos/vendedor/:vendedorId` | Pedidos del vendedor               |
+| `GET`   | `/api/pedidos/gig/:gigId`           | Pedidos de un Gig                  |
+| `GET`   | `/api/pedidos/count/:vendedorId`    | Contar por Gig (?estado= opcional) |
+| `PATCH` | `/api/pedidos/:id/estado`           | Cambiar estado                     |
+| `POST`  | `/api/pedidos/:id/mensajes`         | Enviar mensaje                     |
+| `POST`  | `/api/pedidos/:id/evaluar`          | Evaluar pedido                     |
 
 ## Screens
 
@@ -77,19 +105,25 @@ Screens → API Layer (src/api/) → HTTP → Backend
 | `/gig-pedidos`     | Pedidos del Gig      | Freelancer |
 | `/pedido/:id/chat` | Chat del pedido      | Ambos      |
 
-## Cómo empezar
+## Empezar
 
 ```bash
 # 1. Clonar e instalar
 git clone <repo-url>
-cd ai-do-it
+cd freelance-gig-marketplace
 npm install
 
 # 2. Configurar variables de entorno
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
-# Editar frontend/.env: EXPO_PUBLIC_API_URL=http://localhost:3000 (iOS) o http://10.0.2.2:3000 (Android)
+```
 
+> Editar `frontend/.env` según el entorno:
+>
+> - iOS simulator → `EXPO_PUBLIC_API_URL=http://localhost:3000`
+> - Android emulator → `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000`
+
+```bash
 # 3. Iniciar backend (http://localhost:3000)
 npm run start:backend
 
@@ -105,16 +139,21 @@ npm run build         # Compilar backend (tsc → dist/)
 npm start             # Backend en producción
 npm run lint          # Lint en ambos proyectos
 npm run format        # Prettier en ambos proyectos
+npm run fix:all       # Lint + format en ambos proyectos
 ```
 
 ## Mock Auth
 
 La app incluye un **pill flotante** que alterna entre dos usuarios mock:
 
-- **Ana López** (freelancer) — crea Gigs, recibe pedidos, chatea
-- **Carlos García** (cliente) — explora Gigs, contrata, evalúa
+| Usuario           | Rol        | Acciones                          |
+| ----------------- | ---------- | --------------------------------- |
+| **Ana López**     | Freelancer | Crea Gigs, recibe pedidos, chatea |
+| **Carlos García** | Cliente    | Explora Gigs, contrata, evalúa    |
 
-## Features clave
+Toca el pill en cualquier pantalla para cambiar de usuario al instante.
+
+## Features
 
 - Estados con trazabilidad (`historialEstados[]` con timestamp y autor)
 - Estados finales inmutables (`ENTREGADO` y `CANCELADO`)
@@ -125,3 +164,7 @@ La app incluye un **pill flotante** que alterna entre dos usuarios mock:
 - Tema unificado (colores, espaciado, tipografía)
 - Tipos compartidos entre frontend y backend
 - Arquitectura SOLID con Inversión de Dependencias
+
+## Licencia
+
+MIT
