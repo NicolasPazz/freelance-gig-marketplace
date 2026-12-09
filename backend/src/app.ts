@@ -19,6 +19,11 @@ import { PedidoService } from './services/pedido.service';
 const app = express();
 app.use(cors({ origin: CORS_ORIGIN }));
 app.use(express.json());
+// Express 5 leaves req.body undefined when no JSON body is sent; controllers destructure it
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 const gigRepo = new InMemoryGigRepository();
 const categoriaRepo = new InMemoryCategoriaRepository();
