@@ -1,8 +1,12 @@
 /** Puerto del servidor Express */
 export const PORT = Number(process.env.PORT) || 3000;
 
-/** Origen permitido para CORS */
-export const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
+/** Origen permitido para CORS (varios separados por comas) */
+const corsOrigins = (process.env.CORS_ORIGIN || '*')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+export const CORS_ORIGIN = corsOrigins.length > 1 ? corsOrigins : (corsOrigins[0] ?? '*');
 
 /** Implementación de repositorio activa: 'in-memory' | (futuro: 'postgres') */
 export const REPOSITORY_IMPL = process.env.REPOSITORY_IMPL || 'in-memory';
